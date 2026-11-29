@@ -474,9 +474,9 @@ function makeBot(def, seat, deskObj){
   const hit=new THREE.Mesh(new THREE.CylinderGeometry(0.75,0.75,2.6,8),new THREE.MeshBasicMaterial({visible:false})); hit.position.y=1.2; g.add(hit);
   // 标签
   const el=document.createElement('div'); el.className='lbl'+(def.seat==='directorOffice'?' dir':'');
-  el.innerHTML=`<span class="sd"></span><span class="nm">${def.short||def.name.split('·')[0]}</span><span class="st"></span><i class="rl">${def.role}</i>`;
+  el.innerHTML=`<span class="sd"></span><span class="nm">${def.short||def.name.split('·')[0]}</span><em class="dnd">勿扰</em><span class="st"></span><i class="rl">${def.role}</i>`;
   labelLayer.appendChild(el);
-  const bot={lw:0,lh:0,dirty:true,ox:0,oy:0,def,g,body,head,bulb,hit,el,seat,desk:deskObj,status:'working',task:pick(def.tasks),pos:new THREE.Vector3(seat.x,0,seat.z),path:[],place:'desk',spot:null,next:0,phase:Math.random()*6,doneAt:0};
+  const bot={lw:0,lh:0,dirty:true,ox:0,oy:0,def,g,body,head,bulb,hit,el,seat,desk:deskObj,status:'working',task:pick(def.tasks),pos:new THREE.Vector3(seat.x,0,seat.z),path:[],place:'desk',spot:null,next:0,phase:Math.random()*6,doneAt:0,dnd:false,continuousMin:null};
   hit.userData.bot=bot;
   el.addEventListener('click',ev=>{ev.stopPropagation(); select(bot);});
   g.position.copy(bot.pos);
@@ -489,8 +489,8 @@ const allFigures=()=>bots;
 let RULES=null;
 const DEFAULT_RULES={
   directorOffice:{bot:'oakley',legend:'总监室 → 首席助理 Oakley 常驻'},
-  meetingRoom:{status:'meeting',trigger:'groupChat',minParticipants:2,capacity:8,when:'bot 正在同一个群聊中',legend:'群聊中（同一群 ≥2 位）→ 会议室'},
-  focusPod:{status:'focus',trigger:'deepWork',minSeconds:30,capacity:2,overflow:'desk',when:'连续深度工作超过 30 秒',legend:'连续深度工作 >30 秒 → 专注舱，满员留工位'},
+  meetingRoom:{status:'meeting',trigger:'groupChat',minParticipants:2,capacity:8,when:'同一个群聊 ≥2 人，或任务交接 → 会议室',legend:'交接任务自动进会议室（群聊 ≥2 人，最多 8 人，满员留工位）',liveLegend:'交接任务自动进会议室（约30分钟内，最多 8 人，溢出留工位）',liveWhen:'交接的 ts 在 asOf 前约 30 分钟内；只使用成员 id，不显示话题'},
+  focusPod:{status:'focus',trigger:'deepWork',minSeconds:30,capacity:2,overflow:'desk',when:'演示模式：连续深度工作超过 30 秒，满员留在工位',legend:'实时模式连续工作约3分钟进专注舱；开启勿扰立即进专注舱；演示模式仍为30秒',liveLegend:'实时模式连续工作约3分钟进专注舱；开启勿扰立即进专注舱；演示模式仍为30秒',liveWhen:'工作中且 continuousMin≥3 进专注舱；勿扰立即进入。舱满留工位仍显示勿扰。演示模式仍为30秒'},
   lounge:{status:['idle'],legend:'空闲 → 休息区 / 图书角'},
   desk:{status:['working','thinking','browsing','help','done'],legend:'其他状态 → 自己的工位'} };
 function def_title(b){ return `${b.def.name}（${b.def.role}）· ${STATUS[b.status].label}`; }
@@ -608,17 +608,36 @@ const BUSY_SPECIAL=b=>b.status==='meeting'||b.status==='focus';
 function freeCrew(){ return bots.filter(b=>!b.def.dispatcher && !b.place.startsWith('walking') && !BUSY_SPECIAL(b)); }
 // 会议室规则：同一群聊中的 bot（≥2 位）一起进会议室
 const meetings=[]; let lastGroup=null;
-function startMeeting(group,topic,members){
-  const r=RULES.meetingRoom; members=members.slice(0,Math.min(r.capacity,MEET_SEATS.length-meetTaken.size));
+function meetingSlots(members){               // 已占座位的成员不重复占用名额
+  const cap=Math.min(RULES.meetingRoom.capacity, MEET_SEATS.length);
+  let held=0; for(const b of members) if(b&&b.mseat!=null&&meetTaken.has(b.mseat)) held++;
+  return Math.max(0, cap-(meetTaken.size-held));
+}
+function startMeeting(group,topic,members,extra){
+  const r=RULES.meetingRoom;
+  const handoff=!!(extra&&extra.handoff);
+  members=members.filter(b=>b&&!b.office).slice(0, meetingSlots(members));
   if(members.length<r.minParticipants) return null;
-  const mt={group,topic,members,ends:performance.now()+rand(55,80)*1000};
-  meetings.push(mt); lastGroup=group.id;
-  for(const m of members){ m.meeting=mt; setStatus(m,'meeting',`${group.name}：${topic}`); }
+  const ts=extra&&extra.ts||null;
+  const mt={group,topic:handoff?null:topic,members,handoff,ts,ends:(extra&&extra.ends!=null)?extra.ends:performance.now()+rand(55,80)*1000};
+  meetings.push(mt); if(!handoff&&group&&group.id) lastGroup=group.id;
+  const task=handoff ? ('交接 · '+members.length+' 人'+(ts?(' · '+hhmm(new Date(ts).toISOString())):'')) : `${group.name}：${topic}`;
+  for(const m of members){ m.meeting=mt; setStatus(m,'meeting',task); }
   return mt;
+}
+// 交接只带成员与时间，不带话题。演示与实时共用。
+function startHandoff(members, ts){
+  const when=ts||Date.now();
+  const group={id:'handoff',name:'交接',members:members.map(b=>b&&b.def&&b.def.id).filter(Boolean)};
+  return startMeeting(group, null, members, {handoff:true, ts:when});
 }
 function endMeeting(mt){
   meetings.splice(meetings.indexOf(mt),1);
-  for(const m of mt.members){ m.meeting=null; setStatus(m,Math.random()<0.5?'done':'working',Math.random()<0.5?'落实群聊结论：'+mt.topic:pick(m.def.tasks)); }
+  for(const m of mt.members){
+    m.meeting=null;
+    if(mt.handoff) setStatus(m,Math.random()<0.5?'done':'working',pick(m.def.tasks));
+    else setStatus(m,Math.random()<0.5?'done':'working',Math.random()<0.5?'落实群聊结论：'+mt.topic:pick(m.def.tasks));
+  }
 }
 // 专注舱规则：连续深度工作 > minSeconds 秒 → 专注舱，满员留工位
 function startFocus(b,task){ b.focusEnds=performance.now()+rand(40,70)*1000; setStatus(b,'focus',task||b.task); }
@@ -629,10 +648,15 @@ function specialTick(){
   for(const b of bots) if(b.status==='focus' && now>b.focusEnds && !b.place.startsWith('walking')) setStatus(b,'done','完成深度任务：'+b.task.replace('深度任务：',''));
   // 深度工作计时达标 → 专注
   for(const b of bots) if(b.status==='working' && b.deep && !b.place.startsWith('walking') && deepSeconds(b)>RULES.focusPod.minSeconds) startFocus(b);
-  if(meetings.length<1){                 // 演示：始终保持一个群聊在会议室进行
+  if(!meetings.some(m=>!m.handoff)){     // 演示：始终保持一个群聊在会议室进行（交接另计）
     const free=new Set(groupPool()); const gs=(DATA.groups||[]).filter(g=>g.id!==lastGroup);
     const cands=gs.map(g=>({g,mem:g.members.map(id=>bots.find(b=>b.def.id===id)).filter(b=>b&&free.has(b))})).filter(x=>x.mem.length>=RULES.meetingRoom.minParticipants);
     if(cands.length){ const c=pick(cands); startMeeting(c.g,pick(DATA.demo?.chatTopics||['讨论']),c.mem.slice(0,4)); }
+  }
+  // 演示：保持一次交接可见。不抽走正在深度工作的 bot，30 秒专注规则不变。
+  if(!meetings.some(m=>m.handoff)){
+    const pool=groupPool().filter(b=>!b.deep);
+    if(pool.length>=2){ const m1=pick(pool), m2=pick(pool.filter(b=>b!==m1)); if(m1&&m2) startHandoff([m1,m2]); }
   }
   // 保证演示中一直有人在做深度工作
   if(!bots.some(b=>b.status==='focus'||(b.status==='working'&&b.deep))){
@@ -666,17 +690,22 @@ const listEl=document.getElementById('botList'); const liMap=new Map();
 function renderRules(live){
   const ruleColor=k=>{ if(k==='directorOffice') return '#3b2416'; const st=[].concat(RULES[k].status)[0]; return STATUS[st]?.color||'#8a94a0'; };
   const lg=k=>(live&&RULES[k].liveLegend)||RULES[k].legend, wh=k=>(live&&RULES[k].liveWhen)||RULES[k].when||'';
-  document.getElementById('rules').innerHTML='<b>空间规则</b>'+['directorOffice','meetingRoom','focusPod','lounge','desk'].filter(k=>RULES[k]).map(k=>`<span title="${wh(k)}"><i style="background:${ruleColor(k)}"></i>${lg(k)}</span>`).join('');
+  document.getElementById('rules').innerHTML='<b>空间规则</b>'+['directorOffice','meetingRoom','focusPod','lounge','desk'].filter(k=>RULES[k]).map(k=>`<span title="${wh(k)}"><i style="background:${ruleColor(k)}"></i><em>${lg(k)}</em></span>`).join('');
 }
 function buildList(){
   document.getElementById('legend').innerHTML=Object.values(STATUS).map(x=>`<span><i style="background:${x.color}"></i>${x.label}</span>`).join('');
   const ruleColor=k=>{ if(k==='directorOffice') return '#3b2416'; const st=[].concat(RULES[k].status)[0]; return STATUS[st]?.color||'#8a94a0'; };
   renderRules(false);
   for(const b of bots){ const li=document.createElement('li');
-    li.innerHTML=`<span class="dot" style="background:${b.def.color}"></span><span class="nm">${b.def.name}<small>${b.def.role}</small></span><span class="badge"></span>`;
+    li.innerHTML=`<span class="dot" style="background:${b.def.color}"></span><span class="nm">${b.def.name}<small>${b.def.role}</small></span><span class="badge"></span><em class="dnd">勿扰</em>`;
     li.onclick=()=>{ select(b); if(isMobile) document.getElementById('panel').classList.remove('open'); }; listEl.appendChild(li); liMap.set(b,li); }
 }
-function refreshList(b){ const li=liMap.get(b); if(!li) return; const s=STATUS[b.status]; const bd=li.querySelector('.badge'); bd.textContent=s.label; bd.style.background=s.color; li.title=b.task; updateSummary(); }
+function refreshList(b){
+  b.el.classList.toggle('dnd', !!b.dnd);
+  const li=liMap.get(b); if(!li) return;
+  li.classList.toggle('dnd', !!b.dnd);
+  const s=STATUS[b.status]; const bd=li.querySelector('.badge'); bd.textContent=s.label; bd.style.background=s.color; li.title=b.task; updateSummary();
+}
 function updateSummary(){ const busy=bots.filter(b=>['working','thinking','browsing'].includes(b.status)).length; document.getElementById('summary').textContent=`${bots.length} 位 · ${busy} 位忙碌`; }
 let selected=null; const card=document.getElementById('card');
 function showCard(b){ const s=STATUS[b.status];
@@ -685,9 +714,21 @@ function showCard(b){ const s=STATUS[b.status];
   document.getElementById('cardTask').textContent=b.task;
   const ex=[];
   if(b.office) ex.push(['座位','总监室（首席助理常驻）']);
-  if(b.status==='meeting'&&b.meeting){ const g=b.meeting.group; ex.push(['群聊',g.name]); ex.push(['话题',b.meeting.topic]); ex.push(['在会议室',b.meeting.members.map(m=>m.def.short||m.def.name).join('、')]);
-    const all=g.members.map(id=>bots.find(x=>x.def.id===id)).filter(Boolean); ex.push(['群成员',all.map(m=>m.def.short||m.def.name).join('、')]); }
-  if(b.status==='focus'){ ex.push(['连续深度工作',deepSeconds(b)+' 秒']); ex.push(['地点', b.pod!=null ? '专注舱 '+(b.pod+1)+' 号' : (b.focusAtDesk?'工位（专注舱已满）':'前往专注舱')]); }
+  if(b.status==='meeting'&&b.meeting){
+    if(b.meeting.handoff){                         // 交接：只显示人数与时间，不显示话题
+      ex.push(['交接', b.meeting.members.length+' 人']);
+      if(b.meeting.ts) ex.push(['时间', hhmm(new Date(b.meeting.ts).toISOString())]);
+    } else {
+      const g=b.meeting.group; ex.push(['群聊',g.name]); ex.push(['话题',b.meeting.topic]); ex.push(['在会议室',b.meeting.members.map(m=>m.def.short||m.def.name).join('、')]);
+      const all=(g.members||[]).map(id=>bots.find(x=>x.def.id===id)).filter(Boolean); ex.push(['群成员',all.map(m=>m.def.short||m.def.name).join('、')]);
+    }
+  }
+  if(b.dnd) ex.push(['勿扰','开启']);
+  if(b.status==='focus'){
+    if(b.continuousMin!=null) ex.push(['连续工作', b.continuousMin+' 分钟']);
+    else if(!b.dnd) ex.push(['连续深度工作', deepSeconds(b)+' 秒']);
+    if(!b.office) ex.push(['地点', b.pod!=null ? '专注舱 '+(b.pod+1)+' 号' : (b.focusAtDesk?'工位（专注舱已满）':'前往专注舱')]);
+  }
   else if(b.status==='working'&&b.deep){ const sec=deepSeconds(b), th=RULES.focusPod.minSeconds; ex.push(['深度工作',`${sec} 秒（>${th} 秒进专注舱）`]); }
   document.getElementById('cardExtra').innerHTML=ex.map(([k,v])=>`<div class="card-row"><span>${k}</span><b>${v}</b></div>`).join('');
   card.classList.remove('hidden'); }
@@ -813,6 +854,10 @@ function animate(){
   for(const f of (DATA.demo?.focus||[])){ const b=byId(f.id); if(!b||b.meeting||b.office) continue;
     setStatus(b,'working',f.task); b.deep=true; b.task='深度任务：'+f.task; b.workSince=performance.now()-(f.deepSeconds||0)*1000;
     if(deepSeconds(b)>RULES.focusPod.minSeconds) startFocus(b); }
+  // 演示交接：固定两人，便于直接看到；不改动上面的 30 秒专注舱
+  { const dh=DATA.demo?.handoff; if(dh&&Array.isArray(dh.members)){
+      const mem=dh.members.map(byId).filter(b=>b&&!b.office&&!b.meeting&&b.status!=='focus');
+      if(mem.length>=RULES.meetingRoom.minParticipants) startHandoff(mem); } }
   // 初始直接就位（不走路）
   for(const b of bots) if(b.path.length){ const last=b.path[b.path.length-1]; b.pos.copy(last); b.g.position.copy(last); b.path=[]; b.place=b.place.replace('walking-',''); }
   confParts.length=CONF_MAX; confParts.fill(null);
@@ -840,26 +885,169 @@ async function maybeDecrypt(j){
 }
 async function fetchJSON(u){ try{ const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'}); if(!r.ok) return null; return await maybeDecrypt(await r.json()); }catch(e){ return null; } }
 function hhmm(iso){ const d=new Date(iso); return d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Shanghai'}); }
-function applyLive(j){
+const LIVE_FOCUS_MIN=3;                 // 实时：连续工作达到该分钟数进专注舱。演示仍用 focusPod.minSeconds（30），不要改
+const HANDOFF_WINDOW_MS=30*60*1000;     // 交接：asOf 之前约 30 分钟内
+function liveAsOf(j){ const t=Date.parse(j&&(j.asOf||j.generatedAt)); return Number.isFinite(t)?t:Date.now(); }
+function liveLabel(s){ return `${s.category} · 最近活跃：${s.active}`+(s.todayMsgs!=null?` · 今日 ${s.todayMsgs} 条`:''); }
+function liveMinutes(s){ const n=s&&s.continuousMin; return (typeof n==='number'&&Number.isFinite(n))?n:null; }
+// 只读 members + ts。忽略话题、消息等任何正文字段。
+function planHandoffs(j,asOf,byId,skip){
+  const events=[];
+  for(const h of (j.handoffs||[])){
+    if(!h||!Array.isArray(h.members)) continue;
+    const ts=Date.parse(h.ts); if(!Number.isFinite(ts)||!Number.isFinite(asOf)) continue;
+    const age=asOf-ts; if(age<0||age>HANDOFF_WINDOW_MS) continue;
+    const mem=[], seen=new Set();
+    for(const id of h.members){
+      const key=id==null?'':String(id); if(!key||seen.has(key)||skip(key)) continue;
+      const b=byId(key); if(!b) continue; seen.add(key); mem.push(b);
+    }
+    if(mem.length>=2) events.push({ts,members:mem});
+  }
+  events.sort((a,b)=>b.ts-a.ts);                   // 同一 bot 只参加最近一次交接
+  const used=new Set(), groups=[];
+  for(const e of events){
+    const mem=e.members.filter(b=>!used.has(b));
+    if(mem.length<2) continue;
+    for(const b of mem) used.add(b);
+    groups.push({ts:e.ts,members:mem});
+  }
+  return groups;
+}
+function clearLiveFlags(){
+  for(const b of bots){
+    if(!b.dnd&&b.continuousMin==null) continue;
+    b.dnd=false; b.continuousMin=null; refreshList(b); if(selected===b) showCard(b);
+  }
+}
+function applyLiveLegacy(j){
   const byId=id=>bots.find(b=>b.def.id===id);
-  // 结束现有会议，按 status.json 的群聊重新开会
   for(const mt of [...meetings]){ meetings.splice(meetings.indexOf(mt),1); for(const m of mt.members) m.meeting=null; }
   const roomOf=new Map();
   for(const r of (j.rooms||[])){ const mem=r.members.map(byId).filter(b=>b&&!b.office); if(mem.length<RULES.meetingRoom.minParticipants) continue;
-    const g={id:'live-'+r.name,name:r.name}; for(const m of mem) roomOf.set(m,{g,mem}); }
+    const g={id:'live-'+r.name,name:r.name,members:mem.map(b=>b.def.id)}; for(const m of mem) roomOf.set(m,{g,mem}); }
   const started=new Set();
   const order=[...j.bots].sort((a,b)=>(a.state==='focus')-(b.state==='focus'));   // 先释放专注舱，再安排专注
   for(const s of order){ const b=byId(s.id); if(!b) continue; if(!STATUS[s.state]) continue;
-    const label=`${s.category} · 最近活跃：${s.active}`+(s.todayMsgs!=null?` · 今日 ${s.todayMsgs} 条`:'');
+    const label=liveLabel(s);
+    b.dnd=false; b.continuousMin=null;
     const room=roomOf.get(b);
     if(room){ if(!started.has(room.g.id)){ started.add(room.g.id); const mt=startMeeting(room.g,'群聊进行中',room.mem); if(mt) mt.ends=Infinity; } b.task=room.g.name+' · 群聊进行中'; refreshList(b); continue; }
     if(s.state==='meeting'){ if(b.status!=='working') setStatus(b,'working',label); b.deep=false; b.task='群聊中（在总监室线上参会） · '+label; refreshList(b); continue; }       // 总监室常驻 bot 参会时留在总监室
-    if(s.state==='focus'){ if(b.status!=='focus'){ setStatus(b,'working',label); b.deep=true; b.workSince=performance.now()-(RULES.focusPod.minSeconds+1)*1000; startFocus(b,label); } b.focusEnds=Infinity; b.task=label; continue; }
+    if(s.state==='focus'){ if(b.status!=='focus'){ setStatus(b,'working',label); b.deep=true; b.workSince=performance.now()-(RULES.focusPod.minSeconds+1)*1000; startFocus(b,label); } b.focusEnds=Infinity; b.task=label; refreshList(b); continue; }
     if(b.status!==s.state) setStatus(b,s.state,label);
     if(s.state==='working') b.deep=false;
     if(s.state!=='idle') b.task=label; else b.task=(b.office?'在总监室待命':'在休息区')+' · '+label;
     refreshList(b);
   }
+}
+function liveExtrasActive(j){
+  const byId=id=>bots.find(b=>b.def.id===id);
+  if(planHandoffs(j,liveAsOf(j),byId,id=>{ const b=byId(id); return !b||b.office; }).length) return true;
+  for(const s of (j.bots||[])){
+    if(!s) continue;
+    if(s.dnd===true) return true;
+    if(s.state==='working' && (liveMinutes(s)??-1)>=LIVE_FOCUS_MIN) return true;
+  }
+  return false;
+}
+function applyLive(j){
+  if(!liveExtrasActive(j)){ applyLiveLegacy(j);
+    const f=document.getElementById('footer'); if(f.firstChild&&f.firstChild.nodeType===3) f.firstChild.textContent=`实时状态 · 更新于 ${hhmm(j.generatedAt)}（北京时间）· 约每 ${j.pollMinutes||15} 分钟刷新`;
+    return; }
+  const byId=id=>bots.find(b=>b.def.id===id);
+  const asOf=liveAsOf(j);
+  const dndIds=new Set((j.bots||[]).filter(s=>s&&s.dnd===true).map(s=>s.id));
+  // 结束现有会议对象（座位等腾出非参会者后再重排）。旧文件没有 handoffs/dnd/continuousMin 时，就座与原先按 state 一致。
+  for(const mt of [...meetings]){ meetings.splice(meetings.indexOf(mt),1); for(const m of mt.members) m.meeting=null; }
+  for(const b of bots){ b.continuousMin=null; if(b.dnd){ b.dnd=false; refreshList(b); } }
+
+  const roomGroups=[], inRoom=new Set();
+  for(const r of (j.rooms||[])){
+    const mem=[], seen=new Set();
+    for(const id of (r.members||[])){
+      const b=byId(id); if(!b||b.office||dndIds.has(id)||seen.has(b)) continue;
+      seen.add(b); mem.push(b);
+    }
+    if(mem.length<RULES.meetingRoom.minParticipants) continue;
+    roomGroups.push({name:r.name, members:mem});
+    for(const b of mem) inRoom.add(b);
+  }
+  const handoffGroups=planHandoffs(j,asOf,byId,id=>{ const b=byId(id); return !b||b.office||dndIds.has(id)||inRoom.has(b); });
+
+  // 优先级：勿扰 > 会议/交接 > 按时长进专注舱 > 其他状态。会议室先安置群聊（与旧逻辑一致），再安置交接。
+  const cap=Math.min(RULES.meetingRoom.capacity, MEET_SEATS.length);
+  const planned=[]; let used=0;
+  const take=(members,meta)=>{
+    const left=cap-used; if(left<RULES.meetingRoom.minParticipants) return;
+    const seated=members.slice(0,left); if(seated.length<RULES.meetingRoom.minParticipants) return;
+    used+=seated.length; planned.push({members:seated, meta});
+  };
+  for(const g of roomGroups) take(g.members,{handoff:false, group:{id:'live-'+g.name,name:g.name,members:g.members.map(b=>b.def.id)}, topic:'群聊进行中'});
+  for(const g of handoffGroups) take(g.members,{handoff:true, ts:g.ts, group:{id:'handoff-'+g.ts,name:'交接',members:g.members.map(b=>b.def.id)}});
+  const meetingSet=new Set(planned.flatMap(p=>p.members));
+
+  const focusPlan=[];
+  (j.bots||[]).forEach((s,i)=>{
+    const b=byId(s.id); if(!b||!STATUS[s.state]||meetingSet.has(b)) return;
+    const cont=liveMinutes(s), dnd=s.dnd===true, byState=s.state==='focus', byTime=s.state==='working'&&cont!=null&&cont>=LIVE_FOCUS_MIN;
+    if(!(dnd||byState||byTime)) return;
+    focusPlan.push({s,b,i,rank:dnd?0:byState?1:2,cont:cont||0});
+  });
+  focusPlan.sort((a,b)=>a.rank-b.rank||(a.rank===2?b.cont-a.cont:0)||a.i-b.i);   // 勿扰优先，其次原有 focus，再按连续工作时长
+  const focusSet=new Set(focusPlan.map(x=>x.b));
+  const podCap=Math.min(RULES.focusPod.capacity, PODS.length);
+  const podWinners=new Set(focusPlan.filter(x=>!x.b.office).slice(0,podCap).map(x=>x.b));
+
+  for(const b of bots){                       // 先让出不属于新方案的会议室/专注舱座位
+    if(b.office) continue;
+    if(!meetingSet.has(b) && (kindOf(b)==='meeting'||b.mseat!=null)){
+      b.meeting=null;
+      if(kindOf(b)==='meeting') setStatus(b,'working',b.task); else release(b,'meeting');
+    }
+    if(!podWinners.has(b) && (kindOf(b)==='pod'||b.pod!=null)){
+      if(kindOf(b)==='pod') setStatus(b,'working',b.task); else release(b,'pod');
+    }
+  }
+  for(const p of planned){
+    const mt=startMeeting(p.meta.group, p.meta.topic||null, p.members, {handoff:p.meta.handoff, ts:p.meta.ts, ends:Infinity});
+    if(!mt) continue;
+    for(const m of mt.members){
+      const s=(j.bots||[]).find(x=>x&&x.id===m.def.id);
+      if(p.meta.handoff) m.task='交接 · '+mt.members.length+' 人 · '+hhmm(new Date(p.meta.ts).toISOString())+(s?(' · '+liveLabel(s)):'');
+      else m.task=p.meta.group.name+' · 群聊进行中';
+      m.dnd=!!(s&&s.dnd===true); m.continuousMin=s?liveMinutes(s):null;
+      refreshList(m);
+    }
+  }
+  for(const s of (j.bots||[])){
+    const b=byId(s.id); if(!b||!STATUS[s.state]) continue;
+    b.dnd=s.dnd===true; b.continuousMin=liveMinutes(s);
+    if(meetingSet.has(b)&&b.meeting){ refreshList(b); continue; }
+    if(focusSet.has(b)) continue;
+    const label=liveLabel(s);
+    if(s.state==='meeting'){ if(b.status!=='working') setStatus(b,'working',label); b.deep=false; b.task='群聊中（在总监室线上参会） · '+label; refreshList(b); continue; }   // 总监室常驻 bot 参会时留在总监室
+    if(b.status!==s.state) setStatus(b,s.state,label);
+    if(s.state==='working') b.deep=false;
+    if(s.state!=='idle') b.task=label; else b.task=(b.office?'在总监室待命':'在休息区')+' · '+label;
+    refreshList(b);
+  }
+  const focusTask=(s,b)=>{
+    b.dnd=s.dnd===true; b.continuousMin=liveMinutes(s);
+    const bits=[];
+    if(b.dnd) bits.push('勿扰');
+    if(s.state==='working'&&b.continuousMin!=null&&b.continuousMin>=LIVE_FOCUS_MIN) bits.push('连续工作 '+b.continuousMin+' 分钟');
+    return (bits.length?bits.join(' · ')+' · ':'')+liveLabel(s);
+  };
+  const placeFocus=(b,task)=>{
+    if(b.status==='focus' && b.pod!=null){ b.focusEnds=Infinity; b.task=task; refreshList(b); return; }
+    if(b.status==='focus' && !podWinners.has(b)){ b.focusEnds=Infinity; b.task=task; refreshList(b); return; }
+    setStatus(b,'working',task); b.deep=true; b.workSince=performance.now()-(RULES.focusPod.minSeconds+1)*1000; startFocus(b,task);
+    b.focusEnds=Infinity; b.task=task; refreshList(b);
+  };
+  for(const {s,b} of focusPlan) if(podWinners.has(b)) placeFocus(b, focusTask(s,b));   // 先占舱
+  for(const {s,b} of focusPlan) if(!podWinners.has(b)) placeFocus(b, focusTask(s,b));  // 舱满留在工位，勿扰徽章仍在
+  for(const b of bots) if(b.status==='meeting'&&!b.meeting) setStatus(b,'working',b.task);   // 没排进会议室的残留
   const f=document.getElementById('footer'); if(f.firstChild&&f.firstChild.nodeType===3) f.firstChild.textContent=`实时状态 · 更新于 ${hhmm(j.generatedAt)}（北京时间）· 约每 ${j.pollMinutes||15} 分钟刷新`;
 }
 let userDemo=false;
@@ -867,7 +1055,7 @@ async function pollLive(){
   if(userDemo) return;
   const j=await fetchJSON(STATUS_URL);
   const fresh=j && j.mode==='live' && Array.isArray(j.bots) && (STATUS_URL!=='status.json' || (Date.now()-Date.parse(j.generatedAt))/1000 < (j.ttlSec||2700));
-  if(!fresh){ if(liveOn){ liveOn=false; demoOn=true; btnDemo.classList.add('on'); btnDemo.textContent='▶ 演示模式：开'; renderRules(false); } return; }   // 过期/缺失 → 回到演示
+  if(!fresh){ if(liveOn){ liveOn=false; demoOn=true; btnDemo.classList.add('on'); btnDemo.textContent='▶ 演示模式：开'; clearLiveFlags(); renderRules(false); } return; }   // 过期/缺失 → 回到演示
   if(!liveOn){ liveOn=true; demoOn=false; btnDemo.classList.remove('on'); btnDemo.textContent='● 实时状态'; renderRules(true); }
   applyLive(j);
   if(!dailyLoaded && (j.daily || DAILY_URL!=='daily.json')){ dailyLoaded=true; loadDaily(); }
@@ -887,5 +1075,5 @@ async function loadDaily(){
 }
 let dailyLoaded=false;
 function startLive(){
-  btnDemo.onclick=()=>{ if(liveOn||!userDemo&&!demoOn){ userDemo=true; liveOn=false; demoOn=true; btnDemo.classList.add('on'); btnDemo.textContent='▶ 演示模式：开'; renderRules(false); } else if(userDemo){ userDemo=false; pollLive(); } else { demoOn=!demoOn; btnDemo.classList.toggle('on',demoOn); btnDemo.textContent=demoOn?'▶ 演示模式：开':'⏸ 演示模式：关'; } };
+  btnDemo.onclick=()=>{ if(liveOn||!userDemo&&!demoOn){ userDemo=true; liveOn=false; demoOn=true; btnDemo.classList.add('on'); btnDemo.textContent='▶ 演示模式：开'; clearLiveFlags(); renderRules(false); } else if(userDemo){ userDemo=false; pollLive(); } else { demoOn=!demoOn; btnDemo.classList.toggle('on',demoOn); btnDemo.textContent=demoOn?'▶ 演示模式：开':'⏸ 演示模式：关'; } };
   pollLive(); setInterval(pollLive,60000); }
