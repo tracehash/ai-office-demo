@@ -47,6 +47,10 @@ button.on{background:#2443a6;color:#fff;border-color:#2443a6}
 .lbl.dir{background:#3b2416;color:#f6efe3;border-color:#3b2416}
 .lbl.dir .rl{color:#d9b68a}
 .lbl.sel{outline:2px solid #2443a6;outline-offset:1px}
+.lbl .dnd{display:none}
+.lbl.dnd .dnd{display:inline-block;margin-left:2px;padding:0 3px;border-radius:4px;background:#9f1239;color:#fff;font-style:normal;font-size:9px;font-weight:700;line-height:1.45;letter-spacing:0}
+#botList .dnd{display:none;margin-left:2px;padding:0 4px;border-radius:4px;background:#9f1239;color:#fff;font-style:normal;font-size:10px;font-weight:700;flex:none}
+#botList li.dnd .dnd{display:inline-block}
 body.night .lbl:not(.dir){background:rgba(40,28,19,.95);color:#f1e4d0;border-color:#5a3e2a}
 body.night .lbl .rl{color:#c9a27e}
 .room{pointer-events:none;font-size:12px;font-weight:700;color:#f6efe3;background:rgba(59,36,22,.78);padding:2px 9px;border-radius:8px;white-space:nowrap;letter-spacing:1px}
@@ -89,7 +93,9 @@ body.night #legend{color:#d9b68a;border-color:#4a3323}
 /* v6：空间规则图例 + 31V 本人标签 */
 #rules{display:flex;flex-direction:column;gap:2px;padding:6px 14px 7px;font-size:10.5px;color:#6b4a33;border-bottom:1px solid #e6d9c6;background:rgba(168,118,46,.06)}
 #rules b{font-size:11px;color:#3b2416;margin-bottom:1px}
-#rules span{display:flex;align-items:center;gap:5px;line-height:1.35}
+#rules span{display:flex;align-items:flex-start;gap:5px;line-height:1.35}
+#rules span em{font-style:normal;font-weight:400;min-width:0}
+#rules span i{margin-top:3px}
 #rules i{width:8px;height:8px;border-radius:2px;flex:none;display:inline-block}
 body.night #rules{color:#d9b68a;border-color:#4a3323;background:rgba(243,201,141,.05)}
 body.night #rules b{color:#f1e4d0}
