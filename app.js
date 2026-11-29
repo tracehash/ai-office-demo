@@ -219,7 +219,7 @@ const viewMats=[]; let cityLightsMat=null;
   { const w=22, h=3.5, vs=(1/IMG_AR)*(IMG_AR*h/w); // 竖向所占比例
     const vspan=(w/h)>IMG_AR ? IMG_AR/(w/h) : 1; const v0=(1-vspan)/2;   // 全幅横向，东京塔位于正中
     const p=viewPlane(w,h,0,1,v0,v0+vspan); p.position.set(0,h/2,-FZ-0.35); scene.add(p); }
-  // 左墙 z∈[-4.2,2.2]（6.4×3.4），取公园居中的一段
+  // 左墙 z∈[-4.2,2.2]（6.4×3.4），以东京塔为中心裁切
   { const w=6.4, h=3.5, vspan=1, uspan=(w/h)*vspan/IMG_AR, uc=0.5012;   // 以东京塔为中心裁切
     const p=viewPlane(w,h,uc-uspan/2,uc+uspan/2,0,vspan); p.rotation.y=Math.PI/2; p.position.set(-FX-0.35,h/2,-1.0); scene.add(p); }
   // 玻璃、青铜色竖梃、胡桃木窗台、顶部横梁
