@@ -417,40 +417,57 @@ for(const [x,z] of [[-15.5,-8.5],[15.5,-8],[-15.5,8.2],[15.5,7.5],[0,-6],[0,2],[
   const l=new THREE.PointLight('#ffb46b',0,15,1.2); l.position.set(x,3.6,z); scene.add(l); lamps.push(l);
 }
 
-// ---------- 行情屏 ----------
-let btcState={price:null,time:null,prev:null};
-function drawBTC(){
+// ---------- 汇率屏（会议室大屏：美元兑人民币汇率） ----------
+const FX_REFRESH_MS = 15*60*1000;   // 每 15 分钟刷新
+let fxState={rate:null,time:null,srcDate:null,tried:false,stale:false};
+function fxNow(){ return new Date().toLocaleTimeString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit'}); }
+function drawFX(){
   const c=btcCanvas.getContext('2d'); const W=1024,H=512;
   const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0b1730'); g.addColorStop(1,'#13294b'); c.fillStyle=g; c.fillRect(0,0,W,H);
-  c.fillStyle='#f7931a'; c.beginPath(); c.arc(110,110,56,0,Math.PI*2); c.fill();
-  c.fillStyle='#fff'; c.font='bold 72px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('₿',110,114);
-  c.textAlign='left'; c.font='bold 54px "Noto Sans CJK SC",sans-serif'; c.fillText('BTC / USD 实时行情',196,110);
-  if(btcState.price){
-    const up = btcState.prev==null || btcState.price>=btcState.prev;
-    c.fillStyle= up ? '#4ade80' : '#f87171';
-    c.font='bold 140px "Noto Sans",sans-serif';
-    c.fillText('$'+btcState.price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),70,290);
-    c.fillStyle='#94a3b8'; c.font='36px "Noto Sans CJK SC",sans-serif';
-    c.fillText('更新于 '+btcState.time+' · 每 30 秒刷新 · 数据来源 Coinbase',70,430);
+  c.fillStyle='#16a34a'; c.beginPath(); c.arc(110,110,56,0,Math.PI*2); c.fill();
+  c.fillStyle='#fff'; c.font='bold 72px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('$',110,114);
+  c.textAlign='left'; c.font='bold 54px "Noto Sans CJK SC",sans-serif'; c.fillText('美元 / 人民币 汇率',196,110);
+  if(fxState.rate){
+    const r=fxState.rate;
+    c.fillStyle='#4ade80'; c.font='bold 84px "Noto Sans CJK SC",sans-serif';
+    c.fillText('1 美元 = '+r.toFixed(4)+' 人民币',70,275);
+    c.fillStyle='#e2e8f0'; c.font='48px "Noto Sans CJK SC",sans-serif';
+    c.fillText('1 人民币 ≈ '+(1/r).toFixed(4)+' 美元',70,355);
+    c.fillStyle='#94a3b8'; c.font='24px "Noto Sans CJK SC",sans-serif';
+    c.fillText('更新于 '+fxState.time.slice(0,5)+(fxState.srcDate?'（数据日期 '+fxState.srcDate+'）':'')+' · 来源 '+fxState.source+(fxState.stale?' · 暂用上次数据':''),70,440);
   } else {
-    c.fillStyle='#cbd5e1'; c.font='bold 96px "Noto Sans CJK SC",sans-serif'; c.fillText(btcState.time?'行情暂不可用':'行情加载中…',70,290);
-    c.fillStyle='#94a3b8'; c.font='36px "Noto Sans CJK SC",sans-serif'; c.fillText('稍后自动重试 · 每 30 秒刷新',70,430);
+    c.fillStyle='#cbd5e1'; c.font='bold 96px "Noto Sans CJK SC",sans-serif'; c.fillText(fxState.tried?'汇率暂不可用':'汇率加载中…',70,290);
+    c.fillStyle='#94a3b8'; c.font='36px "Noto Sans CJK SC",sans-serif'; c.fillText('稍后自动重试 · 每 15 分钟刷新',70,430);
   }
   btcTex.needsUpdate=true;
-  if(roomEls['会议室']) roomEls['会议室'].textContent = btcState.price ? '会议室 · BTC $'+Math.round(btcState.price).toLocaleString('en-US') : (btcState.time ? '会议室 · 行情暂不可用' : '会议室');
+  if(roomEls['会议室']) roomEls['会议室'].textContent = fxState.rate ? '会议室 · 1美元='+fxState.rate.toFixed(4)+'人民币' : (fxState.tried ? '会议室 · 汇率暂不可用' : '会议室');
   roomList.forEach(r=>r.w=0);   // 文本变化后重新测量宽度
 }
-async function fetchBTC(){
-  const now = new Date().toLocaleTimeString('zh-CN',{hour12:false});
-  try{
-    const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),8000);
-    const r=await fetch('https://api.coinbase.com/v2/prices/BTC-USD/spot',{signal:ctl.signal}); clearTimeout(t);
-    const j=await r.json(); const p=parseFloat(j?.data?.amount); if(!isFinite(p)) throw 0;
-    btcState={price:p,time:now,prev:btcState.price};
-  }catch(e){ btcState={price:null,time:now,prev:btcState.price}; }
-  drawBTC();
+async function fxGet(url){
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),8000);
+  try{ const r=await fetch(url,{signal:ctl.signal,cache:'no-store'}); if(!r.ok) throw 0; return await r.json(); }
+  finally{ clearTimeout(t); }
 }
-drawBTC(); fetchBTC(); setInterval(fetchBTC,30000);
+async function fetchFX(){
+  let rate=null, srcDate=null, source=null;
+  try{
+    const j=await fxGet('https://open.er-api.com/v6/latest/USD');
+    const v=Number(j?.rates?.CNY); if(j?.result!=='success' || !isFinite(v) || v<=0) throw 0;
+    rate=v; source='ExchangeRate-API';
+    if(j.time_last_update_unix) srcDate=new Date(j.time_last_update_unix*1000).toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
+  }catch(e){
+    try{
+      const j=await fxGet('https://api.frankfurter.dev/v1/latest?base=USD&symbols=CNY');
+      const v=Number(j?.rates?.CNY); if(!isFinite(v) || v<=0) throw 0;
+      rate=v; source='Frankfurter（欧洲央行）'; srcDate=j.date||null;
+    }catch(e2){}
+  }
+  if(rate){ fxState={rate,time:fxNow(),srcDate,source,tried:true,stale:false}; }
+  else if(fxState.rate){ fxState={...fxState,tried:true,stale:true}; }   // 保留上次成功的汇率
+  else { fxState={...fxState,tried:true}; }
+  drawFX();
+}
+drawFX(); fetchFX(); setInterval(fetchFX,FX_REFRESH_MS);
 
 // ---------- Bot ----------
 let DATA, STATUS;
