@@ -319,34 +319,37 @@ const GILT='#c9a24e', WALL_C='#eadfc0', TRIM_C='#f6f1e4';
 const MAT_WALLC=new THREE.MeshStandardMaterial({color:WALL_C,roughness:0.9}), MAT_TRIM=new THREE.MeshStandardMaterial({color:TRIM_C,roughness:0.6});
 const MAT_GILT=new THREE.MeshStandardMaterial({color:GILT,roughness:0.35,metalness:0.6});
 const MAT_DRAPE=new THREE.MeshStandardMaterial({map:canvasTex(128,(c,s)=>{ for(let i=0;i<16;i++){ c.fillStyle=i%2?'#e0bb4f':'#b88b25'; c.fillRect(i*s/16,0,s/16+1,s); } const g=c.createLinearGradient(0,0,0,s); g.addColorStop(0,'rgba(255,240,170,0.18)'); g.addColorStop(1,'rgba(60,35,0,0.18)'); c.fillStyle=g; c.fillRect(0,0,s,s); },1,1),roughness:0.7});
-const XC=DIR.cx, XW=DIR.x0, XE=DIR.x1, RW=XE-XW;
-// 北墙（后墙，宽 9 覆盖西侧走道）：奶油色墙板 + 白色护墙/腰线/顶部线脚；西侧走道一侧保留胡桃木护墙
-boxM(9,3.4,0.1,MAT_WALLC,-15.5,1.7,DIR.z0+0.05,scene,false);
-boxM(9,0.9,0.14,MAT_TRIM,-15.5,0.45,DIR.z0+0.07,scene,false); boxM(9,0.06,0.18,MAT_TRIM,-15.5,0.92,DIR.z0+0.09,scene,false); boxM(9,0.2,0.26,MAT_TRIM,-15.5,3.3,DIR.z0+0.13,scene,false);
-boxM(0.08,3.2,8.4,MAT.walnut,-19.94,1.65,-8.6,scene,false);   // 走道西墙胡桃木护墙
-// 北墙三扇落地窗（白色窗框、窗外草坪与树）+ 金色窗帘 + 帷幔
+const XC=DIR.cx, XW=DIR.x0, XE=DIR.x1, RW=XE-XW, ZC=DIR.cz;
+const D2R=Math.PI/180;
+// 西墙（原北墙内容逆时针转 90°）：奶油色墙板 + 白色护墙/腰线/顶部线脚；三扇落地窗 + 金色窗帘 + 帷幔；两面旗
+// 西侧走道（x -20 ~ -18.2）保留，走道西墙保留胡桃木护墙
+boxM(0.08,3.2,8.4,MAT.walnut,-19.94,1.65,-8.6,scene,false);
+const WL=DIR.z1-DIR.z0;   // 西墙长度 9
+boxM(0.1,3.4,WL,MAT_WALLC,XW+0.05,1.7,ZC,scene,false);
+boxM(0.14,0.9,WL,MAT_TRIM,XW+0.07,0.45,ZC,scene,false); boxM(0.18,0.06,WL,MAT_TRIM,XW+0.09,0.92,ZC,scene,false); boxM(0.26,0.2,WL,MAT_TRIM,XW+0.13,3.3,ZC,scene,false);
 const winSky=canvasTex(128,(c,s)=>{ const g=c.createLinearGradient(0,0,0,s); g.addColorStop(0,'#9cc8ee'); g.addColorStop(0.55,'#dcecf7'); g.addColorStop(0.62,'#6b8f5a'); g.addColorStop(1,'#4b7a3d'); c.fillStyle=g; c.fillRect(0,0,s,s); c.fillStyle='#3f6b3a'; for(let i=0;i<9;i++){ c.beginPath(); c.arc(i*s/8,s*0.6,rand(10,20),0,Math.PI*2); c.fill(); } },1,1);
 const winMat=new THREE.MeshStandardMaterial({color:'#000000',emissive:'#ffffff',emissiveMap:winSky,emissiveIntensity:0.95,roughness:0.5}); winMat.userData={day:0.95,night:0.12}; glowMats.push(winMat);
-for(const wx of [XC-2.3,XC,XC+2.3]){
-  const p=new THREE.Mesh(new THREE.PlaneGeometry(1.4,2.2),winMat); p.position.set(wx,1.65,DIR.z0+0.11); scene.add(p);
-  boxM(1.52,0.07,0.16,MAT_TRIM,wx,0.52,DIR.z0+0.1,scene,false); boxM(1.52,0.07,0.16,MAT_TRIM,wx,2.78,DIR.z0+0.1,scene,false);
-  for(const sx of [-0.73,0.73]) boxM(0.07,2.3,0.16,MAT_TRIM,wx+sx,1.65,DIR.z0+0.1,scene,false);
-  boxM(0.04,2.2,0.1,MAT_TRIM,wx,1.65,DIR.z0+0.12,scene,false);
-  for(const y of [1.2,1.95]) boxM(1.4,0.035,0.1,MAT_TRIM,wx,y,DIR.z0+0.12,scene,false);
-  const sw=new THREE.Mesh(new THREE.TorusGeometry(0.7,0.09,6,16,Math.PI),MAT_DRAPE); sw.rotation.z=Math.PI; sw.scale.set(1,0.55,1); sw.position.set(wx,3.05,DIR.z0+0.26); scene.add(sw);
+for(const wz of [ZC-2.3,ZC,ZC+2.3]){
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(1.4,2.2),winMat); p.rotation.y=Math.PI/2; p.position.set(XW+0.11,1.65,wz); scene.add(p);
+  boxM(0.16,0.07,1.52,MAT_TRIM,XW+0.1,0.52,wz,scene,false); boxM(0.16,0.07,1.52,MAT_TRIM,XW+0.1,2.78,wz,scene,false);
+  for(const sz of [-0.73,0.73]) boxM(0.16,2.3,0.07,MAT_TRIM,XW+0.1,1.65,wz+sz,scene,false);
+  boxM(0.1,2.2,0.04,MAT_TRIM,XW+0.12,1.65,wz,scene,false);
+  for(const y of [1.2,1.95]) boxM(0.1,0.035,1.4,MAT_TRIM,XW+0.12,y,wz,scene,false);
+  const sw=new THREE.Mesh(new THREE.TorusGeometry(0.7,0.09,6,16,Math.PI),MAT_DRAPE); sw.rotation.z=Math.PI; sw.rotation.y=Math.PI/2; sw.scale.set(1,0.55,1); sw.position.set(XW+0.26,3.05,wz); scene.add(sw);
 }
-for(const [dx,w] of [[XW+0.3,0.6],[XC-1.15,0.8],[XC+1.15,0.8],[XE-0.3,0.6]]){ boxM(w,2.95,0.2,MAT_DRAPE,dx,1.58,DIR.z0+0.2,scene,false); boxM(w-0.1,0.12,0.24,MAT_GILT,dx,0.12,DIR.z0+0.2,scene,false); }
-boxM(RW,0.3,0.3,MAT_DRAPE,XC,3.2,DIR.z0+0.25,scene,false); boxM(RW,0.05,0.34,MAT_GILT,XC,3.04,DIR.z0+0.25,scene,false);
+for(const [dz,w] of [[DIR.z0+0.3,0.6],[ZC-1.15,0.8],[ZC+1.15,0.8],[DIR.z1-0.3,0.6]]){ boxM(0.2,2.95,w,MAT_DRAPE,XW+0.2,1.58,dz,scene,false); boxM(0.24,0.12,w-0.1,MAT_GILT,XW+0.2,0.12,dz,scene,false); }
+boxM(0.3,0.3,WL,MAT_DRAPE,XW+0.25,3.2,ZC,scene,false); boxM(0.34,0.05,WL,MAT_GILT,XW+0.25,3.04,ZC,scene,false);
 // 旗帜（通用样式：深蓝金星 / 酒红金星）
 function flagTex(bg){ return canvasTex(128,(c,s)=>{ c.fillStyle=bg; c.fillRect(0,0,s,s); c.fillStyle='#d8b45a'; c.translate(s/2,s*0.45); starPath(c,s*0.2,s*0.085); c.fill(); c.setTransform(1,0,0,1,0,0); c.fillRect(0,s-6,s,6); },1,1); }
 function flag(x,z,bg){ cyl(0.2,0.24,0.1,GILT,x,0.05,z,scene,10); cyl(0.025,0.025,3.0,'#5a3a1a',x,1.55,z,scene,6); const f=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6),MAT_GILT); f.position.set(x,3.08,z); scene.add(f);
-  const cl=new THREE.Mesh(new THREE.BoxGeometry(0.62,1.1,0.03),new THREE.MeshStandardMaterial({map:flagTex(bg),roughness:0.85})); cl.position.set(x+0.33,2.35,z); cl.rotation.y=0.1; cl.castShadow=true; scene.add(cl); }
-flag(XC-1.95,-12.35,'#14275e'); flag(XC+1.95,-12.35,'#7a1f2b');
-// 西侧玻璃隔断（带门）：门洞在南端（z -5.8 ~ -4.0），门通向西侧走道（x -20 ~ -18.2），走道向南接休息区
-glassWall(0.1,7.2,XW,-9.4);
-{ const m=C.metal; box(0.08,2.4,0.08,m,XW,1.2,-4.0); box(0.08,0.08,1.84,m,XW,2.4,-4.9); box(0.08,0.04,1.84,m,XW,0.02,-4.9);
-  const hinge=new THREE.Group(); hinge.position.set(XW,0,-4.05); hinge.rotation.y=Math.PI/3; scene.add(hinge);   // 向走道方向打开约 60° 的玻璃门扇
-  boxM(0.04,2.3,0.9,MAT.glass,0,1.18,-0.47,hinge,false); box(0.05,2.32,0.05,m,0,1.18,0,hinge); box(0.05,2.32,0.05,m,0,1.18,-0.92,hinge); box(0.05,0.05,0.92,m,0,2.34,-0.46,hinge); box(0.07,0.3,0.03,'#c9a24e',0.04,1.0,-0.8,hinge); }
+  const cl=new THREE.Mesh(new THREE.BoxGeometry(0.03,1.1,0.62),new THREE.MeshStandardMaterial({map:flagTex(bg),roughness:0.85})); cl.position.set(x,2.35,z+0.33); cl.castShadow=true; scene.add(cl); }
+flag(XW+0.45,ZC-1.95,'#14275e'); flag(XW+0.45,ZC+1.95,'#7a1f2b');
+// 北墙：带门的玻璃隔断（由西侧移来）。门外是北侧外墙，没有室内通道；西侧走道仍可从南端进入
+glassWall(RW-1.8,0.1,XC+0.9,DIR.z0);   // 玻璃段 x -16.4 ~ -11，西端留门洞
+{ const m=C.metal, gx0=XW, gd=1.8;   // 门洞在北墙西端（x -18.2 ~ -16.4）
+  box(0.08,2.4,0.08,m,gx0,1.2,DIR.z0); box(0.08,2.4,0.08,m,gx0+gd,1.2,DIR.z0); box(gd,0.08,0.08,m,gx0+gd/2,2.4,DIR.z0); box(gd,0.04,0.08,m,gx0+gd/2,0.02,DIR.z0);
+  const hinge=new THREE.Group(); hinge.position.set(gx0+0.05,0,DIR.z0); hinge.rotation.y=-Math.PI/3; scene.add(hinge);
+  boxM(0.9,2.3,0.04,MAT.glass,0.47,1.18,0,hinge,false); box(0.05,2.32,0.05,m,0,1.18,0,hinge); box(0.05,2.32,0.05,m,0.92,1.18,0,hinge); box(0.92,0.05,0.05,m,0.46,2.34,0,hinge); box(0.03,0.3,0.07,'#c9a24e',0.8,1.0,0.04,hinge); }
 // 南墙（壁炉墙）：墙面为单面材质——朝室内一侧可见，从相机一侧看会“剖开”，不遮挡室内
 function southPanelTex(){ const W=1024,H=484, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const c=cv.getContext('2d');
   c.fillStyle='#eadfc0'; c.fillRect(0,0,W,H); const k=H/3.4;
@@ -386,7 +389,7 @@ const ecyl=(rt,rb,h,color,u,y,d,seg=12)=>{ const m=cyl(rt,rb,h,color,EX-d,y,EZC+
   }
 }
 // 金黄色翼背椅（壁炉前两侧，面朝室内）
-wingChair(EX-1.15,EZC-1.9,Math.PI/2+0.5); wingChair(EX-1.15,EZC+1.9,Math.PI/2-0.5);
+wingChair(EX-1.15,EZC-1.9,-Math.PI/2-0.6); wingChair(EX-1.15,EZC+1.9,-Math.PI/2+0.6);   // 朝室内并各自向中间的沙发区偏转约 34°
 // 南墙（原壁炉墙）：同色系嵌入式拱形书架 + 装饰（半身像、花瓶、台灯、画框），单面剖切墙
 {
   const darkBack=M('#2a1c14');
@@ -414,8 +417,8 @@ wingChair(EX-1.15,EZC-1.9,Math.PI/2+0.5); wingChair(EX-1.15,EZC+1.9,Math.PI/2-0.
   for(const u of [-1.22,1.22]){ const g=new THREE.Group(); g.position.set(XC+u,2.2,SZ-0.04); g.rotation.y=Math.PI; scene.add(g); boxM(0.62,0.8,0.05,MAT_GILT,0,0,0,g,false); box(0.5,0.68,0.01,u<0?'#3b5a7a':'#7a5a3a',0,0,-0.03,g); }
 }
 // 总统式大办公桌（深色木、前挡板、绿色桌垫）+ 深色高背皮椅
-const DESK_Z=-10.9;
-const dirDesk = desk(XC,DESK_Z,{w:2.9,dir:true});
+const DESK_X=XW+1.5;   // 办公桌靠西墙，桌面长边沿南北，Oakley 坐在西侧面向东
+const dirDesk = desk(DESK_X,ZC,{w:2.9,dir:true}); dirDesk.group.rotation.y=Math.PI/2;
 { const g=dirDesk.group; boxM(1.55,0.66,0.05,MAT.walnutDark,0,0.38,0.5,g,false); box(1.35,0.46,0.02,'#7a5230',0,0.38,0.53,g); box(1.42,0.03,0.03,GILT,0,0.64,0.54,g); box(1.42,0.03,0.03,GILT,0,0.12,0.54,g); cyl(0.13,0.13,0.025,GILT,0,0.38,0.55,g,16).rotation.x=Math.PI/2;
   box(0.95,0.015,0.55,'#2f5a3e',0,0.825,0.2,g); box(0.7,0.55,0.1,'#2f2420',0,1.3,-1.25,g); }
 // 沙发：奥巴马时期风格——驼色素面（无条纹）、两张相对而坐（沿东西方向相对，长边朝向壁炉墙），带米色抱枕
@@ -427,22 +430,22 @@ function obamaSofa(x,z,rotY){ const g=new THREE.Group(); g.position.set(x,0,z); 
   for(const sx of [-1,1]) box(0.28,0.52,D,CAM,sx*(L/2-0.14),0.58,0,g);
   for(const sx of [-1,1]){ const p=box(0.4,0.36,0.12,PIL,sx*(L/2-0.55),0.85,-D/2+0.5,g); p.rotation.set(-0.3,sx*0.35,sx*0.1); }
   return g; }
-const SOFA_CX=-15.35, SOFA_CZ=-7.55, SOFA_DZ=1.5;
+const SOFA_CX=-14.55, SOFA_CZ=-7.55, SOFA_DZ=1.5;
 obamaSofa(SOFA_CX,SOFA_CZ-SOFA_DZ,0); obamaSofa(SOFA_CX,SOFA_CZ+SOFA_DZ,Math.PI);
 // 椭圆形咖啡桌（深色木，长边沿东西向，桌上红花）+ 沙发西侧边几与台灯
 { const t=new THREE.Mesh(new THREE.CylinderGeometry(0.75,0.75,0.07,28),MAT.walnutDark); t.scale.set(1,1,0.55); t.position.set(SOFA_CX,0.45,SOFA_CZ); t.castShadow=true; t.receiveShadow=true; scene.add(t);
   const lg=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.4,0.4,16),MAT.walnut); lg.scale.set(1,1,0.5); lg.position.set(SOFA_CX,0.22,SOFA_CZ); scene.add(lg);
   cyl(0.1,0.07,0.1,'#e9e3d6',SOFA_CX,0.54,SOFA_CZ,scene,10); for(const [dx,dz] of [[-0.05,0],[0.06,0.03],[0,-0.05]]){ const f=new THREE.Mesh(new THREE.SphereGeometry(0.06,6,5),M('#b0252a')); f.position.set(SOFA_CX+dx,0.64,SOFA_CZ+dz); scene.add(f); }
-  for(const sz of [SOFA_CZ-SOFA_DZ,SOFA_CZ+SOFA_DZ]){ const sx=-17.2; cyl(0.3,0.3,0.05,'#6a4328',sx,0.62,sz,scene,14); cyl(0.05,0.05,0.6,'#3b2416',sx,0.3,sz,scene,6); cyl(0.2,0.2,0.04,'#3b2416',sx,0.03,sz,scene,10);
+  for(const sz of [SOFA_CZ-SOFA_DZ,SOFA_CZ+SOFA_DZ]){ const sx=-12.65; cyl(0.3,0.3,0.05,'#6a4328',sx,0.62,sz,scene,14); cyl(0.05,0.05,0.6,'#3b2416',sx,0.3,sz,scene,6); cyl(0.2,0.2,0.04,'#3b2416',sx,0.03,sz,scene,10);
     cyl(0.07,0.1,0.22,'#e9e3d6',sx,0.76,sz,scene,10); const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.2,0.22,12,1,true),glowMat('#ffd9a0',0.5,2.2)); sh.material.side=THREE.DoubleSide; sh.position.set(sx,1.0,sz); scene.add(sh); } }
 // 金黄色翼背椅（壁炉两侧，面朝室内，克林顿时期）
 function wingChair(x,z,rotY){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rotY; scene.add(g); const Y='#d8ae42';
   for(const sx of [-1,1]) for(const sz of [-1,1]) box(0.07,0.2,0.07,'#3b2416',sx*0.33,0.1,sz*0.3,g);
   box(0.78,0.26,0.72,Y,0,0.33,0,g); box(0.5,0.1,0.5,'#e6bf55',0,0.5,0.06,g); box(0.78,0.95,0.16,Y,0,0.95,-0.3,g);
   for(const sx of [-1,1]){ box(0.14,0.46,0.66,Y,sx*0.34,0.58,0.02,g); box(0.14,0.62,0.2,Y,sx*0.34,0.9,-0.24,g); } return g; }
-// 墙边家具：东北角胡桃木矮柜 + 台灯，西北角金色花盆绿植
-{ boxM(1.2,0.9,0.5,MAT.walnut,-11.75,0.45,-12.5); for(const y of [0.25,0.45,0.65]) box(0.5,0.03,0.02,GILT,-11.75,y,-12.24); cyl(0.08,0.11,0.22,'#e9e3d6',-12.05,1.01,-12.5,scene,10); const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.2,0.22,12,1,true),glowMat('#ffd9a0',0.5,2.2)); sh.material.side=THREE.DoubleSide; sh.position.set(-12.05,1.25,-12.5); scene.add(sh); }
-{ const px=-17.55, pz=-12.15; cyl(0.3,0.22,0.55,GILT,px,0.3,pz,scene,12); const f=new THREE.Mesh(new THREE.IcosahedronGeometry(0.55,0),M('#4f7a46',{flatShading:true})); f.position.set(px,1.1,pz); f.castShadow=true; scene.add(f); const f2=f.clone(); f2.scale.setScalar(0.7); f2.position.y+=0.55; scene.add(f2); }
+// 墙边家具（随北墙内容逆时针转 90°）：矮柜+台灯 → 西北角（西墙北端），金色花盆绿植 → 西南角（西墙南端）
+{ const cx0=XW+0.3, cz0=DIR.z0+0.65; boxM(0.5,0.9,1.2,MAT.walnut,cx0,0.45,cz0); for(const y of [0.25,0.45,0.65]) box(0.02,0.03,0.5,GILT,cx0+0.26,y,cz0); cyl(0.08,0.11,0.22,'#e9e3d6',cx0,1.01,cz0-0.3,scene,10); const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.2,0.22,12,1,true),glowMat('#ffd9a0',0.5,2.2)); sh.material.side=THREE.DoubleSide; sh.position.set(cx0,1.25,cz0-0.3); scene.add(sh); }
+{ const px=XW+0.65, pz=DIR.z1-0.95; cyl(0.3,0.22,0.55,GILT,px,0.3,pz,scene,12); const f=new THREE.Mesh(new THREE.IcosahedronGeometry(0.55,0),M('#4f7a46',{flatShading:true})); f.position.set(px,1.1,pz); f.castShadow=true; scene.add(f); const f2=f.clone(); f2.scale.setScalar(0.7); f2.position.y+=0.55; scene.add(f2); }
 ceilingDisc(XC,-7.8,1.4);
 // 会议室：长胡桃木桌、深色椅、椭圆发光穹顶、黑色大理石电视墙
 boxM(8.6,3.4,0.08,MAT.nero,15.5,1.7,-FZ+0.06,scene,false);
@@ -908,7 +911,7 @@ function updateBots(dt,t){
       const atLounge=b.place==='lounge'; const sofa=atLounge&&loungeSpots[b.spot]?.[2];
       const libS=atLounge&&loungeSpots[b.spot]?.[3]==='lib';
       const inMeet=b.place==='meeting', inPod=b.place==='pod';
-      const targetRot = inMeet ? Math.atan2(0,-7.8-b.pos.z) : inPod ? Math.PI : atLounge ? (sofa? Math.PI : libS ? Math.atan2(-5.8-b.pos.x, 9.8-b.pos.z) : Math.atan2(-15.5-b.pos.x, 8.2-b.pos.z)) : 0;
+      const targetRot = inMeet ? Math.atan2(0,-7.8-b.pos.z) : inPod ? Math.PI : atLounge ? (sofa? Math.PI : libS ? Math.atan2(-5.8-b.pos.x, 9.8-b.pos.z) : Math.atan2(-15.5-b.pos.x, 8.2-b.pos.z)) : (b.office ? Math.PI/2 : 0);
       b.g.rotation.y += (targetRot-b.g.rotation.y)*Math.min(1,dt*6);
       b.body.rotation.z=0;
       let y=0; if(b.status==='working') y=Math.abs(Math.sin(t*6+b.phase))*0.05;
@@ -977,7 +980,7 @@ function animate(){
   if(DATA.title) document.getElementById('title').textContent=DATA.title;
   RULES={...DEFAULT_RULES,...(DATA.rules||{})};
   const offDef=DATA.bots.find(b=>b.seat==='directorOffice');
-  if(offDef){ const ob=makeBot(offDef,{x:DIR.cx,z:DESK_Z-1.15},dirDesk); ob.office=true; ob.place='office'; }
+  if(offDef){ const ob=makeBot(offDef,{x:DESK_X-1.15,z:ZC},dirDesk); ob.office=true; ob.place='office'; }
   DATA.bots.filter(b=>b!==offDef).slice(0,deskSlots.length).forEach((def,i)=>{ const s=deskSlots[i]; const dk=desk(s.x,s.z); makeBot(def,{x:s.x,z:s.z-1.15},dk); });
   buildList();
   const init=['working','working','thinking','browsing','working','thinking','working','browsing','help','working','done','thinking'];
