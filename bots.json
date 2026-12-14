@@ -267,6 +267,18 @@
         "跟踪市场动态",
         "汇总宏观数据"
       ]
+    },
+    {
+      "id": "life",
+      "name": "生活助理",
+      "short": "生活助理",
+      "role": "生活事务",
+      "color": "#84cc16",
+      "tasks": [
+        "安排日常出行预约",
+        "整理生活采购清单",
+        "提醒日常生活事务"
+      ]
     }
   ],
   "rules": {
@@ -357,7 +369,10 @@
     ],
     "deepChance": 0.3,
     "handoff": {
-      "members": ["herald", "social"]
+      "members": [
+        "herald",
+        "social"
+      ]
     }
   },
   "groups": [
