@@ -284,7 +284,7 @@
   "rules": {
     "directorOffice": {
       "bot": "oakley",
-      "legend": "总监室 = V办 群聊的专属空间：首席助理 Oakley 坐总监位，Marshall（幕僚长）、生活助理 坐翼背椅，Herald（首席资讯官）坐长沙发，均常驻；V办群聊有新动态时总监室亮起"
+      "legend": "总监室 = V办 群聊的专属空间：常驻 Oakley（首席助理，坐总监位）、Marshall（幕僚长）与 Herald（首席资讯官），后两位分坐两张长沙发靠办公桌的一端、面对面；生活助理 平时在休息区，V办群聊活跃或与 Oakley/Marshall/Herald 协作、交接时进入总监室（翼背椅）；V办群聊有新动态时总监室亮起"
     },
     "meetingRoom": {
       "status": "meeting",
@@ -313,7 +313,7 @@
       "status": [
         "idle"
       ],
-      "legend": "空闲 → 休息区 / 图书角"
+      "legend": "休息区常驻：健康专家、时尚穿搭（生活助理平时也在）坐长沙发；图书角常驻：文章知识库管理员；其他 Bot 空闲 → 休息区 / 图书角"
     },
     "desk": {
       "status": [

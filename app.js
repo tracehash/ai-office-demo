@@ -3,7 +3,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { buildReceptionist } from './assets/dress.js?v=30';
+import { buildReceptionist } from './assets/dress.js?v=31';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { makePeopleKit, PEOPLE } from './assets/people.js?v=31';
 
 // ---------- 数据（优先读取 bots.json，失败时使用内置名单） ----------
 const FALLBACK = {
@@ -186,7 +188,7 @@ function rugTexture(){ const S=1024, cv=document.createElement('canvas'); cv.wid
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t; }
 { const g=new THREE.CircleGeometry(1,72); g.rotateX(-Math.PI/2); const rug=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:rugTexture(),roughness:0.95})); rug.scale.set(4.15,1,3.8); rug.position.set(DIR.cx,0.112,DIR.cz); rug.receiveShadow=true; scene.add(rug); }
 box(8,0.04,7.6,C.blueDeep,15.5,0.08,-8.2);            // 会议室：宝蓝地毯
-box(21.4,0.04,18.0,'#1f4d3a',-0.25,0.08,-3.9);        // 开放工位区：整块深祖母绿地毯
+box(21.4,0.04,11.6,'#1f4d3a',-0.25,0.08,-7.1);        // 开放工位区：整块深祖母绿地毯
 // 混凝土外墙 + 胡桃木护墙板
 // 外墙：开放工位区背后两段改为落地玻璃幕墙（见下方“东京塔景观窗”）
 boxM(9,3.4,0.4,MAT.concrete,15.5,1.7,-FZ-0.2);   // （总监室西、北外墙的落地窗洞见总监室墙体部分）
@@ -280,7 +282,7 @@ glassWall(0.1,7.3,11,-9.35); glassWall(0.1,0.5,11,-4.25); glassWall(9,0.1,15.5,-
   boxM(0.3,0.03,gz1-gz0+0.2,MAT.walnut,11,0.075,(gz0+gz1)/2,scene,false); }
 // （休息区已顶格总监室南墙，不再需要矮墙）
 
-roomLabel('总监室 · V办',-15.5,0.2,-4.35); roomLabel('会议室',15.5,1.2,-8.5); roomLabel('开放工位区',0,0.2,5.6);
+roomLabel('总监室 · V办',-15.5,0.2,-4.35); roomLabel('会议室',15.5,1.2,-8.5); roomLabel('开放工位区',0,0.2,-0.6);
 roomLabel('休息区',-15.5,0.2,-1.7); roomLabel('前台 · 茶水间',15.5,0.2,2.5);
 roomLabel('图书角',-13.2,0.2,12.5); roomLabel('专注舱',7,2.4,8.0);
 
@@ -508,7 +510,7 @@ wingChair(WING_N.x,WING_N.z,wingFace(WING_N,WING_S)); wingChair(WING_S.x,WING_S.
 const DESK_X=XW+1.5;   // 办公桌靠西墙，桌面长边沿南北，Oakley 坐在西侧面向东
 const dirDesk = desk(DESK_X,ZC,{w:2.9,dir:true}); dirDesk.group.rotation.y=Math.PI/2;
 { const g=dirDesk.group; boxM(1.55,0.66,0.05,MAT.walnutDark,0,0.38,0.5,g,false); box(1.35,0.46,0.02,'#7a5230',0,0.38,0.53,g); box(1.42,0.03,0.03,GILT,0,0.64,0.54,g); box(1.42,0.03,0.03,GILT,0,0.12,0.54,g); cyl(0.13,0.13,0.025,GILT,0,0.38,0.55,g,16).rotation.x=Math.PI/2;
-  box(0.95,0.015,0.55,'#2f5a3e',0,0.825,0.2,g); box(0.7,0.55,0.1,'#2f2420',0,1.3,-1.25,g); }
+  /* 绿色桌垫：在显示器与座椅之间、键盘下方 */ box(0.9,0.006,0.42,'#2f5a3e',0,0.823,-0.27,g); box(0.7,0.55,0.1,'#2f2420',0,1.3,-1.25,g); }
 // 沙发：奥巴马时期风格——驼色素面（无条纹）、两张相对而坐（沿东西方向相对，长边朝向壁炉墙），带米色抱枕
 function obamaSofa(x,z,rotY){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rotY; scene.add(g);
   const L=2.6, D=0.95, CAM='#b9955d', CAM2='#c7a56d', PIL='#a18968';
@@ -546,7 +548,7 @@ const btcScreen = new THREE.Mesh(new THREE.PlaneGeometry(5.4,2.7), new THREE.Mes
 btcScreen.position.set(15.5,1.86,-12.66); scene.add(btcScreen);
 lightStrip(11.6,1.7,-FZ+0.12,3.0); lightStrip(19.4,1.7,-FZ+0.12,3.0);
 // 开放工位
-const deskSlots=[]; const cols=[-8,-4.8,-1.6,1.6,4.8,8], rows=[-8.6,-3,2.6];
+const deskSlots=[]; const cols=[-8,-5.33,-2.67,0,2.67,5.33,8], rows=[-8.6,-3];   // v31：去掉靠专注舱的一排，改为 2 排 × 7 列
 for(const z of rows) for(const x of cols) deskSlots.push({x,z});
 plant(9.4,-12,1); plant(9.4,4.9,0.9);
 const _lg0=scene.children.length;
@@ -567,7 +569,7 @@ shiftNew(_lg0,0,-6.2);   // 休息区顶格总监室南墙（整体北移 6.2）
 { // 休息区扩大：圆形地毯放大并向北延伸到总监室南墙（书架墙，z=-4）前；北侧增加两把单椅
   rugOuter.scale.set(4.4/3.5,1,4.4/3.5); rugIn.scale.set(4.05/3.15,1,4.05/3.15);
   rugOuter.position.z-=1.3; rugIn.position.z-=1.3;      // 地毯中心 z 2.2 → 0.9，北缘 ≈ -3.5
-  loungeChair(-17.7,-2.3,Math.PI); loungeChair(-13.3,-2.3,Math.PI);
+  loungeChair(-17.7,-2.3,0); loungeChair(-13.3,-2.3,0);
 }
 const _lb0=scene.children.length, _lbb=bookList.length;
 // 图书角：浅蓝书架、蓝色圆桌、四把奶油色单椅
@@ -725,7 +727,7 @@ boxM(4.8,0.08,1.15,MAT.walnut,15.6,1.09,5.4);
   // 接待员：VRoid Project「AvatarSample_D」（CC0 / 允许再分发与修改，无需署名）——ANA 风制服 + 低位盘发 + 肉色连裤袜、坐姿；加载失败时回退到程序化小人
   let recepPromise=null;
   function receptionist(cx,suit,hair,style){ const cz=4.25;
-    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=30');
+    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=31');
     chair(scene,cx,cz,0,'#3a3a3a',0.5);   // 办公椅同步创建（随前台区整体北移 6.4）
     recepPromise.then(gltf=>{
       const SC=1.3; const m=buildReceptionist(THREE,SkeletonUtils,gltf.scene,style);   // 换装/盘发/坐姿见 assets/dress.js
@@ -895,28 +897,25 @@ drawFX(); fetchFX(); setInterval(fetchFX,FX_REFRESH_MS);
 // ---------- Bot ----------
 let DATA, STATUS;
 const bots=[]; const hitMeshes=[];
-const loungeSpots=[[-17.2,4.25,true],[-13.8,4.25,true],[-18.7,-0.6],[-12.3,-0.6],[-15.5,-0.8],[-17.6,-2.7],[-13.4,-2.7],[-19.3,3.8],[-11.8,5.4],[-15.5,6.3],[-17.7,-2.3],[-13.3,-2.3],[-17.6,7.9,false,'lib'],[-14.0,7.9,false,'lib'],[-17.4,11.9,false,'lib'],[-14.2,11.9,false,'lib'],[-7.6,7.9,false,'lib0'],[-4.0,7.9,false,'lib0'],[-7.4,11.9,false,'lib0'],[-4.2,11.9,false,'lib0']];
+const loungeSpots=[[-17.2,4.25,true],[-13.8,4.25,true],[-18.7,-0.6],[-12.3,-0.6],[-15.5,-0.8],[-17.6,-2.7],[-13.4,-2.7],[-19.3,3.8],[-11.8,5.4],[-15.5,6.3],[-17.7,-2.45,false,'chair',0],[-13.3,-2.45,false,'chair',0],[-17.6,7.9,false,'lib'],[-14.0,7.9,false,'lib'],[-17.4,11.9,false,'lib'],[-14.2,11.9,false,'lib'],[-7.6,7.9,false,'lib0'],[-4.0,7.9,false,'lib0'],[-7.4,11.9,false,'lib0'],[-4.2,11.9,false,'lib0']];
 const loungeTaken=new Set();
 const CORRIDOR_X=-10.2;
 
+const PK=makePeopleKit(THREE,mergeGeometries);
+function fallbackPerson(def){ let h=0; for(const ch of def.id) h=(h*31+ch.charCodeAt(0))>>>0; const f=h%2===1;
+  return f?{sex:'f',skin:'#f0c8a8',hair:['#3a2418','#a8401c','#e3c27a'][h%3],hairStyle:['bouffant','curls','bob'][h%3],top:def.color,short:true,shoes:'#1a1412',pearls:true,accent:def.color}
+          :{sex:'m',skin:'#efc6a6',hair:['#2a1d14','#5a3d27','#141010'][h%3],top:['#2f3237','#1f2a44','#6b6f74'][h%3],tie:def.color,pocket:'#f4f1ea',shoes:'#141010',accent:def.color}; }
 function makeBot(def, seat, deskObj){
   const g=new THREE.Group(); scene.add(g);
-  const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.42,0.55,4,12),M(def.color)); body.position.y=0.75; body.castShadow=true; g.add(body);
-  const headC=new THREE.Color(def.color).lerp(new THREE.Color('#ffffff'),0.72);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(0.4,16,12),new THREE.MeshStandardMaterial({color:headC,roughness:0.6})); head.position.y=1.62; head.castShadow=true; g.add(head);
-  const visor=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.2,0.1),M('#1f2937',{roughness:0.3})); visor.position.set(0,1.64,0.36); g.add(visor);
-  const eyeM=new THREE.MeshBasicMaterial({color:'#7df9ff'});
-  for(const sx of [-0.11,0.11]){ const e=new THREE.Mesh(new THREE.SphereGeometry(0.045,8,6),eyeM); e.position.set(sx,1.65,0.42); g.add(e); }
-  const ant=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.3,6),M('#6b7280')); ant.position.y=2.12; g.add(ant);
-  const bulbM=new THREE.MeshStandardMaterial({color:def.color,emissive:def.color,emissiveIntensity:0.8});
-  const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.08,8,6),bulbM); bulb.position.y=2.3; g.add(bulb);
-  if(false){ const crown=new THREE.Mesh(new THREE.ConeGeometry(0.22,0.25,5),M('#fbbf24',{metalness:0.4,roughness:0.4})); crown.position.set(0.18,2.0,0); crown.rotation.z=-0.4; g.add(crown); }
+  const sp=PEOPLE[def.id]||fallbackPerson(def);
+  const person=PK.build(sp); g.add(person.root);
+  const body=person.J.torso, head=person.J.head, bulb=person.pin;
   const hit=new THREE.Mesh(new THREE.CylinderGeometry(0.75,0.75,2.6,8),new THREE.MeshBasicMaterial({visible:false})); hit.position.y=1.2; g.add(hit);
   // 标签
   const el=document.createElement('div'); el.className='lbl'+(def.seat==='directorOffice'?' dir':'');
   el.innerHTML=`<span class="sd"></span><span class="nm">${def.short||def.name.split('·')[0]}</span><em class="dnd">勿扰</em><span class="st"></span><i class="rl">${def.role}</i>`;
   labelLayer.appendChild(el);
-  const bot={lw:0,lh:0,dirty:true,ox:0,oy:0,def,g,body,head,bulb,hit,el,seat,desk:deskObj,status:'working',task:pick(def.tasks),pos:new THREE.Vector3(seat.x,0,seat.z),path:[],place:'desk',spot:null,next:0,phase:Math.random()*6,doneAt:0,dnd:false,continuousMin:null};
+  const bot={lw:0,lh:0,dirty:true,ox:0,oy:0,def,g,body,head,bulb,person,hit,el,seat,desk:deskObj,status:'working',task:pick(def.tasks),pos:new THREE.Vector3(seat.x,0,seat.z),path:[],place:'desk',spot:null,next:0,phase:Math.random()*6,doneAt:0,dnd:false,continuousMin:null};
   hit.userData.bot=bot;
   el.addEventListener('click',ev=>{ev.stopPropagation(); select(bot);});
   g.position.copy(bot.pos);
@@ -927,17 +926,18 @@ function makeBot(def, seat, deskObj){
 // ---------- 规则默认值（bots.json 的 rules 优先） ----------
 const allFigures=()=>bots;
 let RULES=null;
-const DIR_LEGEND='总监室 = V办 群聊的专属空间：首席助理 Oakley 坐总监位，Marshall（幕僚长）、生活助理 坐翼背椅，Herald（首席资讯官）坐长沙发，均常驻；V办群聊有新动态时总监室亮起';
+const DIR_LEGEND='总监室 = V办 群聊的专属空间：常驻 Oakley（首席助理，坐总监位）、Marshall（幕僚长）与 Herald（首席资讯官），后两位分坐两张长沙发靠办公桌的一端、面对面；生活助理 平时在休息区，V办群聊活跃或与 Oakley/Marshall/Herald 协作、交接时进入总监室（翼背椅）；V办群聊有新动态时总监室亮起';
+const LOUNGE_LEGEND='休息区常驻：健康专家、时尚穿搭（生活助理平时也在）坐长沙发；图书角常驻：文章知识库管理员；其他 Bot 空闲 → 休息区 / 图书角';
 const DEFAULT_RULES={
   directorOffice:{bot:'oakley',legend:DIR_LEGEND,when:'V办群聊（room 3b01c934…）的实时信号 → 总监室亮起；常驻成员不受状态影响'},
   meetingRoom:{status:'meeting',trigger:'groupChat',minParticipants:2,capacity:8,when:'同一个群聊 ≥2 人，或任务交接 → 会议室',legend:'交接任务自动进会议室（群聊 ≥2 人，最多 8 人，满员留工位）',liveLegend:'交接任务自动进会议室（约30分钟内，最多 8 人，溢出留工位）',liveWhen:'交接的 ts 在 asOf 前约 30 分钟内；只使用成员 id，不显示话题'},
   focusPod:{status:'focus',trigger:'deepWork',minSeconds:30,capacity:2,overflow:'desk',when:'演示模式：连续深度工作超过 30 秒，满员留在工位',legend:'实时模式连续工作约3分钟进专注舱；开启勿扰立即进专注舱；演示模式仍为30秒',liveLegend:'实时模式连续工作约3分钟进专注舱；开启勿扰立即进专注舱；演示模式仍为30秒',liveWhen:'工作中且 continuousMin≥3 进专注舱；勿扰立即进入。舱满留工位仍显示勿扰。演示模式仍为30秒'},
-  lounge:{status:['idle'],legend:'空闲 → 休息区 / 图书角'},
+  lounge:{status:['idle'],legend:LOUNGE_LEGEND},
   desk:{status:['working','thinking','browsing','help','done'],legend:'其他状态 → 自己的工位'} };
 function def_title(b){ return `${b.def.name}（${b.def.role}）· ${STATUS[b.status].label}`; }
 function setStatus(bot,st,task){
   const prev=bot.status; bot.status=st; if(task) bot.task=task;
-  if(st==='idle') bot.task=(bot.office||bot.wing)?'在总监室待命':'在休息区放松一下';
+  if(st==='idle') bot.task=bot.office?homeIdle(bot):'在休息区放松一下';
   if(st==='working' && prev!=='working'){            // 新的一段连续工作：按概率标记为深度工作
     bot.workSince=performance.now(); bot.deep=!bot.office && !bot.def.dispatcher && Math.random()<(DATA.demo?.deepChance??0.3);
     if(bot.deep) bot.task='深度任务：'+pick(DATA.demo?.deepTasks||['长篇研究报告撰写']); }
@@ -952,6 +952,7 @@ function setStatus(bot,st,task){
   routeBot(bot);
   refreshList(bot); if(selected===bot) showCard(bot);
 }
+function homeIdle(b){ return b.resident==='lounge'?'在休息区（常驻）':b.resident==='library'?'在图书角（常驻）':b.resident==='life'?(b.lifeAt==='dir'?'在总监室协助':'在休息区（常驻）'):'在总监室待命'; }
 function seatAisle(bot){ return bot.wing ? new THREE.Vector3(-9.9,0,-12.35) : new THREE.Vector3(bot.seat.x,0,bot.seat.z-1.4); }   // 翼背椅座位：过道点在总监室东门（拱门 z≈-12.35）外的大厅
 // ---------- 空间规则：状态 → 去处 ----------
 // 会议室座位（站在椅子后方，面向长桌）与专注舱
@@ -1023,12 +1024,12 @@ function updateConfetti(dt){
 const dispatches=[];
 const orbGeo=new THREE.SphereGeometry(0.22,12,8);
 function dispatch(from,to,onArrive){
-  const a=from.g.position.clone().setY(2.3), b=to.g.position.clone().setY(2.3);
+  const a=from.g.position.clone().setY(1.75), b=to.g.position.clone().setY(1.75);
   const mid=a.clone().lerp(b,0.5); mid.y+=5+a.distanceTo(b)*0.15;
   const curve=new THREE.QuadraticBezierCurve3(a,mid,b);
   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(40)),new THREE.LineDashedMaterial({color:'#fbbf24',dashSize:0.4,gapSize:0.25,transparent:true,opacity:0.9}));
-  line.computeLineDistances(); scene.add(line);
-  const orb=new THREE.Mesh(orbGeo,new THREE.MeshBasicMaterial({color:'#fde047'})); scene.add(orb);
+  line.computeLineDistances(); line.visible=!namesHidden; scene.add(line);
+  const orb=new THREE.Mesh(orbGeo,new THREE.MeshBasicMaterial({color:'#fde047'})); orb.visible=!namesHidden; scene.add(orb);
   const halo=new THREE.Mesh(orbGeo,new THREE.MeshBasicMaterial({color:'#fbbf24',transparent:true,opacity:0.35})); halo.scale.setScalar(2); orb.add(halo);
   dispatches.push({curve,line,orb,t:0,dur:1.3,onArrive,fade:0});
 }
@@ -1154,7 +1155,7 @@ function showCard(b){ const s=STATUS[b.status];
   document.getElementById('cardRole').textContent=b.def.role; const cs=document.getElementById('cardStatus'); cs.innerHTML=`<span class="badge" style="background:${s.color}">${s.label}</span>`;
   document.getElementById('cardTask').textContent=b.task;
   const ex=[];
-  if(b.office) ex.push(['座位', b.resident==='sofa'?'总监室（长沙发常驻）':'总监室（首席助理常驻）']); else if(b.wing) ex.push(['座位','总监室（翼背椅常驻）']);
+  if(b.office) ex.push(['座位', b.resident==='sofa'?'总监室（长沙发常驻）':b.resident==='lounge'?'休息区长沙发（常驻）':b.resident==='library'?'图书角（常驻）':b.resident==='life'?(b.lifeAt==='dir'?'总监室翼背椅（V办活跃/协作中）':'休息区长沙发（平时）'):'总监室（首席助理常驻）']); else if(b.wing) ex.push(['座位','总监室（翼背椅常驻）']);
   if(b.status==='meeting'&&b.meeting){
     if(b.meeting.handoff){                         // 交接：只显示人数与时间，不显示话题
       ex.push(['交接', b.meeting.members.length+' 人']);
@@ -1201,34 +1202,52 @@ function applyNight(){
 btnDay.onclick=()=>{night=!night; applyNight();};
 btnDemo.onclick=()=>{demoOn=!demoOn; btnDemo.classList.toggle('on',demoOn); btnDemo.textContent=demoOn?'▶ 演示模式：开':'⏸ 演示模式：关';};
 const btnNames=document.getElementById('btnNames'); let namesHidden=false; try{ namesHidden=localStorage.getItem('hideNames')==='1'; }catch(e){}
-function applyNames(){ labelLayer.classList.toggle('hide-names',namesHidden); btnNames.textContent=namesHidden?'显示名牌':'隐藏名牌'; btnNames.classList.toggle('on',namesHidden); btnNames.setAttribute('aria-pressed',namesHidden?'true':'false'); }
+function applyNames(){ labelLayer.classList.toggle('hide-names',namesHidden); leaderCv.style.display=namesHidden?'none':''; for(const d of dispatches){ d.line.visible=!namesHidden; d.orb.visible=!namesHidden; } btnNames.textContent=namesHidden?'显示名牌':'隐藏名牌'; btnNames.classList.toggle('on',namesHidden); btnNames.setAttribute('aria-pressed',namesHidden?'true':'false'); }
 btnNames.onclick=()=>{ namesHidden=!namesHidden; try{ localStorage.setItem('hideNames',namesHidden?'1':'0'); }catch(e){} applyNames(); };
 applyNames();
 document.getElementById('btnList').onclick=()=>document.getElementById('panel').classList.toggle('open');
 
 // ---------- 主循环 ----------
 const clock=new THREE.Clock(); const tmp=new THREE.Vector3();
+// 姿势：坐（工位/总监室/沙发/专注舱/单椅）、站（会议室、休息区站位）、走
+function stanceOf(b,lsp){
+  if(b.seatCfg) return {mode:'sit',...b.seatCfg};
+  if(b.place==='desk'||b.place==='office') return {mode:'sit',seat:0.54,dz:0.2,lean:-0.12,desk:true};
+  if(b.place==='pod') return {mode:'sit',seat:0.455,dz:0,lean:-0.1,desk:true};
+  if(b.place==='lounge'&&lsp&&lsp[3]==='chair') return {mode:'sit',seat:0.51,dz:-0.08,lean:0.06};
+  return {mode:'stand'};
+}
+function actOf(b,stc){ const st=b.status;
+  if(st==='thinking') return 'think';
+  if(st==='help') return 'wave';
+  if(st==='done'&&performance.now()-b.doneAt<2200) return 'cheer';
+  if(b.resident==='library') return 'read';
+  if(stc.desk&&(st==='working'||st==='done'||st==='focus')) return 'type';
+  if(stc.desk&&st==='browsing') return 'browse';
+  return 'lap'; }
 function updateBots(dt,t){
   for(const b of bots){
     if(b.path.length){
       const tgt=b.path[0]; tmp.copy(tgt).sub(b.pos); tmp.y=0; const d=tmp.length(); const step=3.2*dt;
       if(d<=step){ b.pos.copy(tgt); b.path.shift(); if(!b.path.length){ b.place=b.place.replace('walking-',''); } }
       else { tmp.normalize(); b.pos.addScaledVector(tmp,step); b.g.rotation.y=Math.atan2(tmp.x,tmp.z); }
-      b.g.position.set(b.pos.x,Math.abs(Math.sin(t*10+b.phase))*0.12,b.pos.z);
-      b.body.rotation.z=Math.sin(t*10+b.phase)*0.08;
+      b.g.position.set(b.pos.x,Math.abs(Math.sin(t*9+b.phase))*0.02,b.pos.z);
+      PK.pose(b.person,{mode:'walk',t,ph:b.phase});
     } else {
       const atLounge=b.place==='lounge'; const sofa=atLounge&&loungeSpots[b.spot]?.[2];
       const libS=atLounge&&String(loungeSpots[b.spot]?.[3]).startsWith('lib');
       const inMeet=b.place==='meeting', inPod=b.place==='pod';
-      const targetRot = inMeet ? Math.atan2(0,-7.8-b.pos.z) : inPod ? 0 : atLounge ? (sofa? Math.PI : libS ? Math.atan2((loungeSpots[b.spot][3]==='lib0'?-5.8:-15.8)-b.pos.x, 9.8-b.pos.z) : Math.atan2(-15.5-b.pos.x, 2.0-b.pos.z)) : (b.office ? (b.faceRot!=null?b.faceRot:Math.PI/2) : b.wing ? b.wingFace : 0);
+      const lsp=atLounge?loungeSpots[b.spot]:null;
+      const targetRot = inMeet ? Math.atan2(0,-7.8-b.pos.z) : inPod ? 0 : atLounge ? (sofa? Math.PI : (lsp&&lsp[4]!=null) ? lsp[4] : libS ? Math.atan2((loungeSpots[b.spot][3]==='lib0'?-5.8:-15.8)-b.pos.x, 9.8-b.pos.z) : Math.atan2(-15.5-b.pos.x, 2.0-b.pos.z)) : (b.office ? (b.faceRot!=null?b.faceRot:Math.PI/2) : b.wing ? b.wingFace : 0);
       b.g.rotation.y += (targetRot-b.g.rotation.y)*Math.min(1,dt*6);
       b.body.rotation.z=0;
-      let y=0; if(b.status==='working') y=Math.abs(Math.sin(t*6+b.phase))*0.05;
-      else if(b.status==='thinking'){ b.head.rotation.z=Math.sin(t*1.5+b.phase)*0.2; }
-      else if(b.status==='help') y=Math.abs(Math.sin(t*4+b.phase))*0.25;
-      else if(b.status==='done') y=Math.max(0,Math.sin((performance.now()-b.doneAt)/120))*0.4*Math.max(0,1-(performance.now()-b.doneAt)/2000);
+      const stc=stanceOf(b,lsp); let y=0;
+      if(b.status==='thinking'){ b.head.rotation.z=Math.sin(t*1.5+b.phase)*0.12; }
+      else if(b.status==='help'&&stc.mode!=='sit') y=Math.abs(Math.sin(t*4+b.phase))*0.08;
+      else if(b.status==='done'&&stc.mode!=='sit') y=Math.max(0,Math.sin((performance.now()-b.doneAt)/120))*0.18*Math.max(0,1-(performance.now()-b.doneAt)/2000);
       if(b.status!=='thinking') b.head.rotation.z*=0.9;
-      b.g.position.set(b.pos.x,(sofa?0.15:(b.sitY||0))+y,b.pos.z);
+      b.g.position.set(b.pos.x,y,b.pos.z);
+      PK.pose(b.person,{...stc,t,ph:b.phase,act:actOf(b,stc)});
     }
     b.bulb.material.emissiveIntensity=0.6+Math.sin(t*4+b.phase)*0.4;
   }
@@ -1244,7 +1263,7 @@ function layoutLabels(){
     const x=(_v.x+1)/2*W, y=(1-_v.y)/2*H; placed.push([x-r.w/2,y-r.h/2,x+r.w/2,y+r.h/2]); }
   const items=[];
   for(const b of allFigures()){ if(b.dirty){ b.lw=b.el.offsetWidth; b.lh=b.el.offsetHeight; b.dirty=false; }
-    _v.set(b.g.position.x,b.g.position.y+2.35,b.g.position.z).project(camera);
+    b.person.anchor.getWorldPosition(_v); _v.project(camera);
     items.push({b,ax:(_v.x+1)/2*W, ay:(1-_v.y)/2*H}); }
   // 选中的优先，其次离镜头近（屏幕靠下）的优先放置
   items.sort((p,q)=> (q.b===selected)-(p.b===selected) || q.ay-p.ay);
@@ -1261,14 +1280,14 @@ function layoutLabels(){
     it.tx=best[0]; it.ty=best[1]; b.tx=best[0]; b.ty=best[1]; b.hasT=true;
     placed.push([ax+it.tx-w/2, ay+it.ty-h, ax+it.tx+w/2, ay+it.ty]);
   }
-  leaderCtx.clearRect(0,0,W,H);
+  leaderCtx.clearRect(0,0,W,H); const drawLeaders=!namesHidden;
   for(const it of items){ const b=it.b;
     // 目标位置已保证不重叠；上一帧位置优先，避免跳动
     b.ox=it.tx; b.oy=it.ty;
     const lx=it.ax+b.ox-b.lw/2, ly=it.ay+b.oy-b.lh;
     b.el.style.transform=`translate(${lx.toFixed(1)}px,${ly.toFixed(1)}px)`;
     b.el.style.zIndex = b===selected ? 1000 : Math.round(it.ay);
-    if(Math.abs(b.ox)>3||Math.abs(b.oy)>3){
+    if(drawLeaders&&(Math.abs(b.ox)>3||Math.abs(b.oy)>3)){
       const ex=it.ax+b.ox, ey=it.ay+b.oy;
       leaderCtx.strokeStyle= night?'rgba(243,201,141,.75)':'rgba(59,36,22,.6)'; leaderCtx.lineWidth=1;
       leaderCtx.beginPath(); leaderCtx.moveTo(it.ax,it.ay+6); leaderCtx.lineTo(ex,ey); leaderCtx.stroke();
@@ -1281,7 +1300,16 @@ dirRing.rotation.x=-Math.PI/2; dirRing.scale.set(1.0,0.9,1); dirRing.position.se
 const dirDisc=new THREE.Mesh(new THREE.CircleGeometry(3.45,72),new THREE.MeshBasicMaterial({color:'#ffcf70',transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
 dirDisc.rotation.x=-Math.PI/2; dirDisc.scale.set(1.0,0.9,1); dirDisc.position.set(DIR.cx,0.145,DIR.cz); scene.add(dirDisc);
 let dirLblTxt='';
-function updateDirGlow(t){ const on=!!dirChat, k=on?0.5+0.5*Math.sin(t*2.4):0;
+const LOUNGE_SOFA_CFG={seat:0.7,dz:0,lean:0.1}, LIFE_LOUNGE={x:-14.1,z:4.62};
+let lifeBot=null;
+const LIFE_PATH=()=>[V(-14.1,3.3),V(-12,-2.0),V(-9.9,-2.0),V(-9.9,-12.35),V(-11.75,-12.35),V(-12.15,-11.3),V(WING_S.x,WING_S.z)];
+function updateLife(){ const b=lifeBot; if(!b) return;
+  if(b.path.length) { b.seatCfg=null; return; }
+  const want=(dirChat||lifeCollab)?'dir':'lounge';
+  if(want!==b.lifeAt){ const p=LIFE_PATH(); b.path=want==='dir'?p:[...p.reverse().slice(1),V(LIFE_LOUNGE.x,LIFE_LOUNGE.z)]; b.lifeAt=want; b.place='walking-office'; b.seatCfg=null; refreshList(b); if(selected===b) showCard(b); return; }
+  if(b.lifeAt==='dir'){ b.seatCfg={seat:0.55,dz:-0.04,lean:0.05}; b.faceRot=wingFace(WING_S,WING_N); }
+  else { b.seatCfg=LOUNGE_SOFA_CFG; b.faceRot=Math.PI; } }
+function updateDirGlow(t){ updateLife(); const on=!!dirChat, k=on?0.5+0.5*Math.sin(t*2.4):0;
   dirRing.material.opacity+=((on?0.7+0.3*k:0)-dirRing.material.opacity)*0.1; dirDisc.material.opacity+=((on?0.12+0.14*k:0)-dirDisc.material.opacity)*0.1;
   const txt=on?'总监室 · V办 · 群聊中':'总监室 · V办'; if(txt!==dirLblTxt){ dirLblTxt=txt; const el=roomEls['总监室 · V办']; if(el){ el.textContent=txt; el.classList.toggle('live',on); roomList.forEach(r=>r.w=0); } } }
 function animate(){
@@ -1297,17 +1325,24 @@ function animate(){
   DATA=await loadData(); STATUS=DATA.statuses||FALLBACK.statuses;
   if(DATA.title) document.getElementById('title').textContent=DATA.title;
   RULES={...DEFAULT_RULES,...(DATA.rules||{})};
-  RULES.directorOffice={...(RULES.directorOffice||{bot:'oakley'}),legend:DIR_LEGEND};   // 总监室规则文案以代码为准（数据文件的旧文案不覆盖）
+  RULES.directorOffice={...(RULES.directorOffice||{bot:'oakley'}),legend:DIR_LEGEND}; RULES.lounge={...(RULES.lounge||{status:['idle']}),legend:LOUNGE_LEGEND};   // 总监室规则文案以代码为准（数据文件的旧文案不覆盖）
   const offDef=DATA.bots.find(b=>b.seat==='directorOffice');
   if(offDef){ const ob=makeBot(offDef,{x:DESK_X-1.15,z:ZC},dirDesk); ob.office=true; ob.place='office'; }
-  // 固定座位：幕僚长（marshall）坐壁炉前北侧翼背椅，生活助理（life）坐南侧翼背椅；其余 bot 顺序占用开放工位
-  const wingDefs={marshall:WING_N,life:WING_S};
-  const sofaDefs={herald:{x:SOFA_CX-0.55,z:SOFA_CZ-SOFA_DZ+0.2}};   // Herald：总监室长沙发常驻
+  // 常驻：总监室 Oakley（总监位）、Herald 与 Marshall（两张长沙发靠办公桌一端、面对面）；休息区 健康专家、时尚穿搭；图书角 知识库管理员；生活助理 平时在休息区，V办活跃/与三人协作时进总监室
   const dummyDesk={screen:{emissive:{set(){}}}};
-  for(const [id,w] of Object.entries(wingDefs)){ const def=DATA.bots.find(b=>b.id===id); if(!def) continue;
-    const wb=makeBot(def,{x:w.x,z:w.z},dummyDesk); wb.wing=true; wb.wingFace=wingFace(w, w===WING_N?WING_S:WING_N); wb.place='desk'; }
-  for(const [id,p] of Object.entries(sofaDefs)){ const def=DATA.bots.find(b=>b.id===id); if(!def) continue; const sb=makeBot(def,{x:p.x,z:p.z},dummyDesk); sb.office=true; sb.resident='sofa'; sb.faceRot=0; sb.sitY=0.16; sb.place='office'; }
-  const deskBots=DATA.bots.filter(b=>b!==offDef&&!wingDefs[b.id]&&!sofaDefs[b.id]).slice(0,deskSlots.length);
+  const SOFA_END=SOFA_CX-0.68;
+  const RES={
+    herald:{x:SOFA_END,z:SOFA_CZ-SOFA_DZ+0.12,rot:0,res:'sofa',cfg:{seat:0.58,dz:0,lean:0.08}},
+    marshall:{x:SOFA_END,z:SOFA_CZ+SOFA_DZ-0.12,rot:Math.PI,res:'sofa',cfg:{seat:0.58,dz:0,lean:0.08}},
+    health:{x:-16.9,z:4.62,rot:Math.PI,res:'lounge',cfg:LOUNGE_SOFA_CFG},
+    fashion:{x:-15.5,z:4.62,rot:Math.PI,res:'lounge',cfg:LOUNGE_SOFA_CFG},
+    life:{x:LIFE_LOUNGE.x,z:LIFE_LOUNGE.z,rot:Math.PI,res:'life',cfg:LOUNGE_SOFA_CFG},
+    kb:{x:-15.8,z:8.27,rot:0,res:'library',cfg:{seat:0.51,dz:0,lean:-0.05}} };
+  for(const [id,p] of Object.entries(RES)){ const def=DATA.bots.find(b=>b.id===id); if(!def) continue;
+    const rb=makeBot(def,{x:p.x,z:p.z},dummyDesk); rb.office=true; rb.resident=p.res; rb.faceRot=p.rot; rb.seatCfg=p.cfg; rb.place='office';
+    if(id==='life'){ lifeBot=rb; rb.lifeAt='lounge'; } }
+  loungeTaken.add(0); loungeTaken.add(1);   // 休息区长沙发由常驻成员占用
+  const deskBots=DATA.bots.filter(b=>b!==offDef&&!RES[b.id]).slice(0,deskSlots.length);
   deskBots.forEach((def,i)=>{ const s=deskSlots[i]; const dk=desk(s.x,s.z); makeBot(def,{x:s.x,z:s.z-1.15},dk); });
   for(let i=deskBots.length;i<deskSlots.length;i++) desk(deskSlots[i].x,deskSlots[i].z);   // 空闲备用工位
   buildList();
@@ -1331,7 +1366,7 @@ function animate(){
   startLive();
   renderer.setAnimationLoop(animate);
   setTimeout(()=>document.getElementById('loading').classList.add('gone'),200);
-  window.__office={bots,meetings,setStatus,startMeeting,startFocus,camera,controls,THREE,setDirChat:v=>{ dirChat=v?{name:'V 办',members:['oakley','herald','marshall']}:null; }};
+  window.__office={bots,meetings,setStatus,startMeeting,startFocus,camera,controls,THREE,setDirChat:v=>{ dirChat=v?{name:'V 办',members:['oakley','herald','marshall']}:null; }, setLifeCollab:v=>{ lifeCollab=!!v; }};
   window.__officeReady=true;
 })();
 
@@ -1351,7 +1386,11 @@ async function maybeDecrypt(j){
 async function fetchJSON(u){ try{ const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'}); if(!r.ok) return null; return await maybeDecrypt(await r.json()); }catch(e){ return null; } }
 function hhmm(iso){ const d=new Date(iso); return d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Shanghai'}); }
 const LIVE_FOCUS_MIN=3;                 // 实时：连续工作达到该分钟数进专注舱。演示仍用 focusPod.minSeconds（30），不要改
-const HANDOFF_WINDOW_MS=30*60*1000;     // 交接：asOf 之前约 30 分钟内
+const HANDOFF_WINDOW_MS=30*60*1000;
+const DIR_TRIO=['oakley','marshall','herald'];
+function calcLifeCollab(j){ try{ const asOf=liveAsOf(j); const hit=m=>Array.isArray(m)&&m.map(String).includes('life')&&m.some(x=>DIR_TRIO.includes(String(x)));
+  for(const h of (j.handoffs||[])){ const ts=Date.parse(h&&h.ts); if(Number.isFinite(ts)&&asOf-ts>=0&&asOf-ts<=HANDOFF_WINDOW_MS&&hit(h.members)) return true; }
+  for(const r of (j.rooms||[])) if(hit(r&&r.members)) return true; }catch(e){} return false; }     // 交接：asOf 之前约 30 分钟内
 function liveAsOf(j){ const t=Date.parse(j&&(j.asOf||j.generatedAt)); return Number.isFinite(t)?t:Date.now(); }
 function liveLabel(s){ return `${s.category} · 最近活跃：${s.active}`+(s.todayMsgs!=null?` · 今日 ${s.todayMsgs} 条`:''); }
 function liveMinutes(s){ const n=s&&s.continuousMin; return (typeof n==='number'&&Number.isFinite(n))?n:null; }
@@ -1379,16 +1418,16 @@ function planHandoffs(j,asOf,byId,skip){
   }
   return groups;
 }
-let dirChat=null;   // V办群聊（room 3b01c934-…）的实时信号：有新动态时总监室亮起
+let dirChat=null; let lifeCollab=false;   // V办群聊（room 3b01c934-…）的实时信号：有新动态时总监室亮起
 const isDirRoom=r=>/V\s*办/.test((r&&r.name)||'')||String((r&&r.id)||'').startsWith('3b01c934-2fff-4582-aa46-cc6491116079');
-function clearLiveFlags(){ dirChat=null;
+function clearLiveFlags(){ dirChat=null; lifeCollab=false;
   for(const b of bots){
     if(!b.dnd&&b.continuousMin==null) continue;
     b.dnd=false; b.continuousMin=null; refreshList(b); if(selected===b) showCard(b);
   }
 }
 function applyLiveLegacy(j){
-  const byId=id=>bots.find(b=>b.def.id===id); dirChat=null;
+  const byId=id=>bots.find(b=>b.def.id===id); dirChat=null; lifeCollab=calcLifeCollab(j);
   for(const mt of [...meetings]){ meetings.splice(meetings.indexOf(mt),1); for(const m of mt.members) m.meeting=null; }
   const roomOf=new Map();
   for(const r of (j.rooms||[])){ if(isDirRoom(r)){ dirChat={name:r.name,members:r.members||[]}; continue; } const mem=r.members.map(byId).filter(b=>b&&!b.office); if(mem.length<RULES.meetingRoom.minParticipants) continue;
@@ -1404,7 +1443,7 @@ function applyLiveLegacy(j){
     if(s.state==='focus'){ if(b.status!=='focus'){ setStatus(b,'working',label); b.deep=true; b.workSince=performance.now()-(RULES.focusPod.minSeconds+1)*1000; startFocus(b,label); } b.focusEnds=Infinity; b.task=label; refreshList(b); continue; }
     if(b.status!==s.state) setStatus(b,s.state,label);
     if(s.state==='working') b.deep=false;
-    if(s.state!=='idle') b.task=label; else b.task=(b.office?'在总监室待命':'在休息区')+' · '+label;
+    if(s.state!=='idle') b.task=label; else b.task=(b.office?homeIdle(b):'在休息区')+' · '+label;
     refreshList(b);
   }
 }
@@ -1422,7 +1461,7 @@ function applyLive(j){
   if(!liveExtrasActive(j)){ applyLiveLegacy(j);
     const f=document.getElementById('footer'); if(f.firstChild&&f.firstChild.nodeType===3) f.firstChild.textContent=`实时状态 · 更新于 ${hhmm(j.generatedAt)}（北京时间）· 约每 ${j.pollMinutes||15} 分钟刷新`;
     return; }
-  const byId=id=>bots.find(b=>b.def.id===id); dirChat=null;
+  const byId=id=>bots.find(b=>b.def.id===id); dirChat=null; lifeCollab=calcLifeCollab(j);
   const asOf=liveAsOf(j);
   const dndIds=new Set((j.bots||[]).filter(s=>s&&s.dnd===true).map(s=>s.id));
   // 结束现有会议对象（座位等腾出非参会者后再重排）。旧文件没有 handoffs/dnd/continuousMin 时，就座与原先按 state 一致。
@@ -1497,7 +1536,7 @@ function applyLive(j){
     if(s.state==='meeting'){ if(b.status!=='working') setStatus(b,'working',label); b.deep=false; b.task=(dirChat&&dirChat.members.includes(b.def.id)?'V办群聊进行中':'群聊中（在总监室线上参会）')+' · '+label; refreshList(b); continue; }   // 总监室常驻 bot 参会时留在总监室
     if(b.status!==s.state) setStatus(b,s.state,label);
     if(s.state==='working') b.deep=false;
-    if(s.state!=='idle') b.task=label; else b.task=(b.office?'在总监室待命':'在休息区')+' · '+label;
+    if(s.state!=='idle') b.task=label; else b.task=(b.office?homeIdle(b):'在休息区')+' · '+label;
     refreshList(b);
   }
   const focusTask=(s,b)=>{
