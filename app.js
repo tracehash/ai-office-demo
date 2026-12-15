@@ -3,9 +3,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { buildReceptionist } from './assets/dress.js?v=33';
+import { buildReceptionist } from './assets/dress.js?v=34';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makePeopleKit, PEOPLE } from './assets/people.js?v=33';
+import { makePeopleKit, PEOPLE } from './assets/people.js?v=34';
+import { buildCreative } from './assets/creative.js?v=34';
 
 // ---------- 数据（优先读取 bots.json，失败时使用内置名单） ----------
 const FALLBACK = {
@@ -69,7 +70,7 @@ const scene = new THREE.Scene();
 const DAY_BG = new THREE.Color('#e9e1d3'), NIGHT_BG = new THREE.Color('#15100c');
 scene.background = DAY_BG.clone();
 
-const camera = new THREE.OrthographicCamera(-1,1,1,-1,0.1,500);
+const camera = new THREE.OrthographicCamera(-1,1,1,-1,0.1,300);
 const CAM_WIDE = new THREE.Vector3(15, 34, 40), CAM_TALL = new THREE.Vector3(28, 50, 2.5);
 let camMode = null;
 camera.position.copy(CAM_WIDE);
@@ -107,7 +108,7 @@ const sun = new THREE.DirectionalLight('#ffe6c4', 2.1);
 sun.position.set(18,30,12); sun.castShadow = true;
 sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-26,right:26,top:22,bottom:-22,near:1,far:80});
-sun.shadow.bias = -0.0005;
+sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;   // v34：墙脚阴影痤疮（总监室墙底明暗闪烁）
 scene.add(sun);
 
 // ---------- 材质工具 ----------
@@ -167,7 +168,7 @@ function art(x,y,z,w,h,colors,face='z'){ // 带框挂画（抽象色块）
 // ---------- 地面与墙 ----------
 const FX=20, FZ=13;
 boxM(FX*2+0.6,0.5,FZ*2+0.6,MAT.walnutDark,0,-0.25,0); // 底座（胡桃木）
-const floor = boxM(FX*2,0.06,FZ*2,MAT.terrazzo,0,0.03,0);
+const floor = boxM(FX*2,0.06,FZ*2,MAT.terrazzo,0,0.03,0); floor.castShadow=false;   // 地板薄板不投影：避免与贴地墙面互相自遮挡
 // 宝蓝色地毯与走道
 // 总监室：克林顿时期椭圆形办公室风格（矩形房间版）——深色木地板 + 椭圆形深蓝地毯（中心为通用金色徽章，非真实总统徽章）
 const DIR={x0:-20,x1:-11,z0:-13,z1:-4,cx:-15.5,cz:-8.5};   // 总监室室内：x -20~-11，z -13~-4（9×9，已恢复原尺寸）
@@ -187,8 +188,8 @@ function rugTexture(){ const S=1024, cv=document.createElement('canvas'); cv.wid
   starPath(c,R*0.14,R*0.058); c.fill(); disc(0.03,'#12255f');
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t; }
 { const g=new THREE.CircleGeometry(1,72); g.rotateX(-Math.PI/2); const rug=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:rugTexture(),roughness:0.95})); rug.scale.set(4.15,1,3.8); rug.position.set(DIR.cx,0.112,DIR.cz); rug.receiveShadow=true; scene.add(rug); }
-box(8,0.04,7.6,C.blueDeep,15.5,0.08,-8.2);            // 会议室：宝蓝地毯
-box(21.4,0.04,11.6,'#1f4d3a',-0.25,0.08,-7.1);        // 开放工位区：整块深祖母绿地毯
+box(8,0.04,7.6,C.blueDeep,15.5,0.08,-8.2).castShadow=false;            // 会议室：宝蓝地毯
+box(21.4,0.04,11.6,'#1f4d3a',-0.25,0.08,-7.1).castShadow=false;        // 开放工位区：整块深祖母绿地毯
 // 混凝土外墙 + 胡桃木护墙板
 // 外墙：开放工位区背后两段改为落地玻璃幕墙（见下方“东京塔景观窗”）
 boxM(9,3.4,0.4,MAT.concrete,15.5,1.7,-FZ-0.2);   // （总监室西、北外墙的落地窗洞见总监室墙体部分）
@@ -283,7 +284,7 @@ glassWall(0.1,7.3,11,-9.35); glassWall(0.1,0.5,11,-4.25); glassWall(9,0.1,15.5,-
 // （休息区已顶格总监室南墙，不再需要矮墙）
 
 roomLabel('总监室 · V办',-15.5,0.2,-4.35); roomLabel('会议室',15.5,1.2,-8.5); roomLabel('开放工位区',0,0.2,-0.6);
-roomLabel('休息区',-15.5,0.2,-1.7); roomLabel('前台 · 茶水间',15.5,0.2,2.5);
+roomLabel('休息区',-15.5,0.2,-1.7); roomLabel('前台 · 茶水间',15.6,0.2,7.0);
 roomLabel('图书角',-13.2,0.2,12.5); roomLabel('专注舱',5.3,2.4,8.0);
 
 // ---------- 家具 ----------
@@ -350,7 +351,7 @@ const WIN_Z=[ZC-2.3,ZC,ZC+2.3], WIN_HW=0.7, WIN_Y0=0.95, WIN_Y1=3.0;   // 窗洞
 const GLASS_WIN=new THREE.MeshStandardMaterial({color:'#c9dbe2',transparent:true,opacity:0.16,roughness:0.04,metalness:0.35,depthWrite:false});   // 与大楼外立面同款的透明玻璃
 const WEST_PIERS=[]; { let za=DIR.z0; for(const wz of WIN_Z){ WEST_PIERS.push([za,wz-WIN_HW-0.06]); za=wz+WIN_HW+0.06; } WEST_PIERS.push([za,DIR.z1]); }
 // 西墙：窗下矮墙 + 窗上墙 + 窗间墙垛（室内奶油色墙板，外侧混凝土外墙同样开洞）
-boxM(0.1,WIN_Y0,WL,MAT_WALLC,XW+0.05,WIN_Y0/2,ZC,scene,false); boxM(0.1,3.4-WIN_Y1,WL,MAT_WALLC,XW+0.05,(WIN_Y1+3.4)/2,ZC,scene,false);
+boxM(0.1,WIN_Y0-0.03,WL,MAT_WALLC,XW+0.05,(WIN_Y0-0.03)/2,ZC,scene,false);   /* v34：矮墙顶面略低于腰线 B 顶面(0.95)，消除共面 z-fighting */ boxM(0.1,3.4-WIN_Y1,WL,MAT_WALLC,XW+0.05,(WIN_Y1+3.4)/2,ZC,scene,false);
 for(const [za,zb] of WEST_PIERS) boxM(0.1,WIN_Y1-WIN_Y0,zb-za,MAT_WALLC,XW+0.05,(WIN_Y0+WIN_Y1)/2,(za+zb)/2,scene,false);
 { const cx=-FX-0.2; boxM(0.4,WIN_Y0,9.2,MAT.concrete,cx,WIN_Y0/2,-8.8); boxM(0.4,3.4-WIN_Y1,9.2,MAT.concrete,cx,(WIN_Y1+3.4)/2,-8.8);
   WEST_PIERS.forEach(([za,zb],i)=>{ const a0=i===0?DIR.z0-0.4:za, b0=i===WEST_PIERS.length-1?DIR.z1+0.2:zb; boxM(0.4,WIN_Y1-WIN_Y0,b0-a0,MAT.concrete,cx,(WIN_Y0+WIN_Y1)/2,(a0+b0)/2,scene,false); }); }
@@ -534,7 +535,7 @@ function wingChair(x,z,rotY){ const g=new THREE.Group(); g.position.set(x,0,z); 
   box(0.78,0.26,0.72,Y,0,0.33,0,g); box(0.5,0.1,0.5,'#e6bf55',0,0.5,0.06,g); box(0.78,0.95,0.16,Y,0,0.95,-0.3,g);
   for(const sx of [-1,1]){ box(0.14,0.46,0.66,Y,sx*0.34,0.58,0.02,g); box(0.14,0.62,0.2,Y,sx*0.34,0.9,-0.24,g); } return g; }
 // 墙边家具（随北墙内容逆时针转 90°）：矮柜+台灯 → 西北角（西墙北端），金色花盆绿植 → 西南角（西墙南端）
-{ const cx0=XW+0.3, cz0=DIR.z0+0.65; boxM(0.5,0.9,1.2,MAT.walnut,cx0,0.45,cz0); for(const y of [0.25,0.45,0.65]) box(0.02,0.03,0.5,GILT,cx0+0.26,y,cz0); cyl(0.08,0.11,0.22,'#e9e3d6',cx0,1.01,cz0-0.3,scene,10); const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.2,0.22,12,1,true),glowMat('#ffd9a0',0.5,2.2)); sh.material.side=THREE.DoubleSide; sh.position.set(cx0,1.25,cz0-0.3); scene.add(sh); }
+{ const cx0=XW+0.3, cz0=DIR.z0+0.65; boxM(0.5,0.93,1.2,MAT.walnut,cx0,0.465,cz0);   /* v34：柜顶 0.9→0.93，避免与腰线 A 顶面(0.9)共面闪烁 */ for(const y of [0.25,0.45,0.65]) box(0.02,0.03,0.5,GILT,cx0+0.26,y,cz0); cyl(0.08,0.11,0.22,'#e9e3d6',cx0,1.03,cz0-0.3,scene,10); const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.2,0.22,12,1,true),glowMat('#ffd9a0',0.5,2.2)); sh.material.side=THREE.DoubleSide; sh.position.set(cx0,1.27,cz0-0.3); scene.add(sh); }
 { const px=XW+0.65, pz=DIR.z1-0.95; cyl(0.3,0.22,0.55,GILT,px,0.3,pz,scene,12); const f=new THREE.Mesh(new THREE.IcosahedronGeometry(0.55,0),M('#4f7a46',{flatShading:true})); f.position.set(px,1.1,pz); f.castShadow=true; scene.add(f); const f2=f.clone(); f2.scale.setScalar(0.7); f2.position.y+=0.55; scene.add(f2); }
 // 会议室：长胡桃木桌、深色椅、椭圆发光穹顶、黑色大理石电视墙
 boxM(8.6,3.4,0.08,MAT.nero,15.5,1.7,-FZ+0.06,scene,false);
@@ -555,8 +556,8 @@ const _lg0=scene.children.length;
 // 休息区：焦糖皮沙发、黑色大理石茶几、圆形宝蓝地毯（铁锈红圈）、奶油色布克雷单椅、白色玻璃吊灯组
 const rugOuter=new THREE.Mesh(new THREE.CylinderGeometry(3.5,3.5,0.03,40),M(C.rust)); rugOuter.position.set(-15.5,0.08,8.4); rugOuter.receiveShadow=true; scene.add(rugOuter);
 const rugIn=new THREE.Mesh(new THREE.CylinderGeometry(3.15,3.15,0.035,40),M(C.blue)); rugIn.position.set(-15.5,0.09,8.4); rugIn.receiveShadow=true; scene.add(rugIn);
-box(4.8,0.42,1.25,C.caramel,-15.5,0.33,10.6); box(4.8,0.85,0.35,C.caramel,-15.5,0.72,11.3); box(0.35,0.62,1.25,C.caramel,-18.05,0.55,10.6); box(0.35,0.62,1.25,C.caramel,-12.95,0.55,10.6);
-for(const x of [-16.9,-15.5,-14.1]) box(1.3,0.16,1.05,C.caramelHi,x,0.62,10.55);
+box(4.0,0.30,1.0,C.caramel,-15.5,0.21,10.67); box(4.0,0.6,0.2,C.caramel,-15.5,0.66,11.07); box(0.26,0.6,1.0,C.caramel,-17.37,0.36,10.67); box(0.26,0.6,1.0,C.caramel,-13.63,0.36,10.67);   // v34：按真人比例缩小（原 4.8m 宽、座深 1.25、靠背高 1.15）
+for(const x of [-16.64,-15.5,-14.36]) box(1.1,0.12,0.8,C.caramelHi,x,0.42,10.62);
 boxM(2.4,0.38,1.2,MAT.nero,-15.5,0.28,8.2);            // 黑色大理石茶几
 boxM(0.6,0.5,0.6,MAT.nero,-18.3,0.25,11.2);            // 大理石边几
 loungeChair(-18.6,8.2,Math.PI/2); loungeChair(-12.4,8.2,-Math.PI/2);
@@ -587,7 +588,7 @@ for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]) loungeChair(-5.8+Math.sin(a)*1
   const back=new THREE.Mesh(new THREE.ShapeGeometry(ar,32),M(C.paleBlue)); back.rotation.y=Math.PI/2; back.position.set(-9.52,0,9.8); scene.add(back);
   const trim=new THREE.Mesh(new THREE.TorusGeometry(1,0.05,6,40,Math.PI),M('#c9a24e',{metalness:0.5,roughness:0.4})); trim.scale.set(2.62,1.05,1); trim.rotation.y=Math.PI/2; trim.position.set(-9.04,2.15,9.8); scene.add(trim); }
 shiftNew(_lb0,-10,0); shiftBooks(_lbb,-10,0);   // 西侧图书角（v15 西移）保留
-plant(-10.4,12.3,1);
+plant(-18.7,12.55,0.95);   // v34：图书角落单盆栽移到书架南端/西南墙角，不挡动线
 // 原来的图书角：恢复到 v15 之前的位置（第四排工位 x -8、-4.8 所在处）
 { const pb=M(C.paleBlue); boxM(0.06,2.36,5.2,pb,-9.57,1.18,9.8); for(const z of [7.2,12.4]) boxM(0.5,2.36,0.06,pb,-9.35,1.18,z); box(0.5,0.05,5.2,'#93b2c6',-9.35,0.12,9.8); box(0.5,0.05,5.2,'#93b2c6',-9.35,2.34,9.8); }
 for(let i=0;i<4;i++) addBooks({run:'z', from:7.4, to:12.2, y:0.15+i*0.55, front:-9.1, back:-9.55, maxH:0.4});
@@ -735,7 +736,7 @@ boxM(4.8,0.08,1.15,MAT.walnut,15.6,1.09,5.4);
   // 接待员：VRoid Project「AvatarSample_D」（CC0 / 允许再分发与修改，无需署名）——ANA 风制服 + 低位盘发 + 肉色连裤袜、坐姿；加载失败时回退到程序化小人
   let recepPromise=null;
   function receptionist(cx,suit,hair,style){ const cz=4.25;
-    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=33');
+    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=34');
     chair(scene,cx,cz,0,'#3a3a3a',0.5);   // 办公椅同步创建（随前台区整体北移 6.4）
     recepPromise.then(gltf=>{
       const SC=1.3; const m=buildReceptionist(THREE,SkeletonUtils,gltf.scene,style);   // 换装/盘发/坐姿见 assets/dress.js
@@ -784,10 +785,13 @@ shiftNew(_rdc0,0,-6.4);   // 前台靠近会议室南墙（整体北移 6.4）
 { // 前台 · 茶水间区域扩大：地面铺一块浅色区域地毯，从前台 logo 墙一直延伸到南侧洽谈角
   const rz=new THREE.Mesh(new THREE.BoxGeometry(8.6,0.02,15.6),M('#e3d8c4')); rz.position.set(15.6,0.065,4.0); rz.receiveShadow=true; scene.add(rz);
   const rb=new THREE.Mesh(new THREE.BoxGeometry(8.9,0.015,15.9),M('#cdbfa6')); rb.position.set(15.6,0.06,4.0); rb.receiveShadow=true; scene.add(rb); }
-// 洽谈角（填补前台南侧空出的角落）：圆桌 + 四把单椅 + 奶油色圆地毯
+// 洽谈角（填补前台南侧空出的角落）：圆桌 + 四把单椅 + 奶油色圆地毯（v34：整组移到茶水岛东侧）
+const _gp0=scene.children.length;
 { const rg=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.3,0.03,36),M('#e6dccb')); rg.position.set(17.6,0.08,10.0); rg.receiveShadow=true; scene.add(rg);
   roundTable(17.6,10.0,0.8,M(C.blue,{roughness:0.5})); for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]) loungeChair(17.6+Math.sin(a)*1.4,10.0+Math.cos(a)*1.4,a+Math.PI,C.caramel);
   plant(19.4,12.4,1.1); }
+shiftNew(_gp0,-1.4,-6.5);   // 17.6,10.0 → 16.2,3.5：紧挨 前台·茶水 岛台东侧（岛台 x 12.2~13.4，等候椅在 x 19.0）
+buildCreative({THREE,scene,MAT,canvasTex,glowMat,plant,roomLabel});   // v34：创意区（专注舱与开放工位之间）
 const signBack=sign;
 
 // 东墙剖切：默认视角（相机在东墙外侧）隐藏东墙整组及其书本；相机位于室内一侧时显示
@@ -905,12 +909,12 @@ drawFX(); fetchFX(); setInterval(fetchFX,FX_REFRESH_MS);
 // ---------- Bot ----------
 let DATA, STATUS;
 const bots=[]; const hitMeshes=[];
-const loungeSpots=[[-17.2,4.25,true],[-13.8,4.25,true],[-18.7,-0.6],[-12.3,-0.6],[-15.5,-0.8],[-17.6,-2.7],[-13.4,-2.7],[-19.3,3.8],[-11.8,5.4],[-15.5,6.3],[-17.7,-2.45,false,'chair',0],[-13.3,-2.45,false,'chair',0],[-17.6,7.9,false,'lib'],[-14.0,7.9,false,'lib'],[-17.4,11.9,false,'lib'],[-14.2,11.9,false,'lib'],[-7.6,7.9,false,'lib0'],[-4.0,7.9,false,'lib0'],[-7.4,11.9,false,'lib0'],[-4.2,11.9,false,'lib0']];
+const loungeSpots=[[-18.1,4.3,true],[-12.9,4.3,true],[-18.7,-0.6],[-12.3,-0.6],[-15.5,-0.8],[-17.6,-2.7],[-13.4,-2.7],[-19.3,3.8],[-11.8,5.4],[-15.5,6.3],[-17.7,-2.45,false,'chair',0],[-13.3,-2.45,false,'chair',0],[-17.6,7.9,false,'lib'],[-14.0,7.9,false,'lib'],[-17.4,11.9,false,'lib'],[-14.2,11.9,false,'lib'],[-7.6,7.9,false,'lib0'],[-4.0,7.9,false,'lib0'],[-7.4,11.9,false,'lib0'],[-4.2,11.9,false,'lib0']];
 const loungeTaken=new Set();
 const CORRIDOR_X=-10.2;
 
 const PK=makePeopleKit(THREE,mergeGeometries);
-new GLTFLoader().loadAsync('assets/vhead.glb?v=33').then(g=>{ g.scene.traverse(o=>{ if(o.isMesh){ o.material.metalness=0; } }); PK.setHeadTemplate(g.scene); }).catch(e=>console.warn('vhead',e));   // v32：办公室人物换用接待员同款 VRoid 精细头部
+new GLTFLoader().loadAsync('assets/vhead.glb?v=34').then(g=>{ g.scene.traverse(o=>{ if(o.isMesh){ o.material.metalness=0; } }); PK.setHeadTemplate(g.scene); }).catch(e=>console.warn('vhead',e));   // v32：办公室人物换用接待员同款 VRoid 精细头部
 function fallbackPerson(def){ let h=0; for(const ch of def.id) h=(h*31+ch.charCodeAt(0))>>>0; const f=h%2===1;
   return f?{sex:'f',skin:'#f0c8a8',hair:['#3a2418','#a8401c','#e3c27a'][h%3],hairStyle:['bouffant','curls','bob'][h%3],top:def.color,short:true,shoes:'#1a1412',pearls:true,accent:def.color}
           :{sex:'m',skin:'#efc6a6',hair:['#2a1d14','#5a3d27','#141010'][h%3],top:['#2f3237','#1f2a44','#6b6f74'][h%3],tie:def.color,pocket:'#f4f1ea',shoes:'#141010',accent:def.color}; }
@@ -942,6 +946,7 @@ const DEFAULT_RULES={
   meetingRoom:{status:'meeting',trigger:'groupChat',minParticipants:2,capacity:8,when:'同一个群聊 ≥2 人，或任务交接 → 会议室',legend:'交接任务自动进会议室（群聊 ≥2 人，最多 8 人，满员留工位）',liveLegend:'交接任务自动进会议室（约30分钟内，最多 8 人，溢出留工位）',liveWhen:'交接的 ts 在 asOf 前约 30 分钟内；只使用成员 id，不显示话题'},
   focusPod:{status:'focus',trigger:'deepWork',minSeconds:30,capacity:3,overflow:'desk',when:'演示模式：连续深度工作超过 30 秒，满员留在工位',legend:'实时模式连续工作约3分钟进专注舱；开启勿扰立即进专注舱；演示模式仍为30秒',liveLegend:'实时模式连续工作约3分钟进专注舱；开启勿扰立即进专注舱；演示模式仍为30秒',liveWhen:'工作中且 continuousMin≥3 进专注舱；勿扰立即进入。舱满留工位仍显示勿扰。演示模式仍为30秒'},
   lounge:{status:['idle'],legend:LOUNGE_LEGEND},
+  creative:{legend:'创意区：专注舱与开放工位之间的橙蓝撞色讨论角（橙色沙发、绘图台、草图墙），装饰区，暂不参与状态分配',when:'装饰区：不参与自动分配'},
   desk:{status:['working','thinking','browsing','help','done'],legend:'其他状态 → 自己的工位'} };
 function def_title(b){ return `${b.def.name}（${b.def.role}）· ${STATUS[b.status].label}`; }
 function setStatus(bot,st,task){
@@ -1139,13 +1144,13 @@ function directorTick(){
 // ---------- 侧边栏与卡片 ----------
 const listEl=document.getElementById('botList'); const liMap=new Map();
 function renderRules(live){
-  const ruleColor=k=>{ if(k==='directorOffice') return '#3b2416'; const st=[].concat(RULES[k].status)[0]; return STATUS[st]?.color||'#8a94a0'; };
+  const ruleColor=k=>{ if(k==='directorOffice') return '#3b2416'; if(k==='creative') return '#d9692a'; const st=[].concat(RULES[k].status)[0]; return STATUS[st]?.color||'#8a94a0'; };
   const lg=k=>(live&&RULES[k].liveLegend)||RULES[k].legend, wh=k=>(live&&RULES[k].liveWhen)||RULES[k].when||'';
-  document.getElementById('rules').innerHTML='<b>空间规则</b>'+['directorOffice','meetingRoom','focusPod','lounge','desk'].filter(k=>RULES[k]).map(k=>`<span title="${wh(k)}"><i style="background:${ruleColor(k)}"></i><em>${lg(k)}</em></span>`).join('');
+  document.getElementById('rules').innerHTML='<b>空间规则</b>'+['directorOffice','meetingRoom','focusPod','lounge','creative','desk'].filter(k=>RULES[k]).map(k=>`<span title="${wh(k)}"><i style="background:${ruleColor(k)}"></i><em>${lg(k)}</em></span>`).join('');
 }
 function buildList(){
   document.getElementById('legend').innerHTML=Object.values(STATUS).map(x=>`<span><i style="background:${x.color}"></i>${x.label}</span>`).join('');
-  const ruleColor=k=>{ if(k==='directorOffice') return '#3b2416'; const st=[].concat(RULES[k].status)[0]; return STATUS[st]?.color||'#8a94a0'; };
+  const ruleColor=k=>{ if(k==='directorOffice') return '#3b2416'; if(k==='creative') return '#d9692a'; const st=[].concat(RULES[k].status)[0]; return STATUS[st]?.color||'#8a94a0'; };
   renderRules(false);
   for(const b of bots){ const li=document.createElement('li');
     li.innerHTML=`<span class="dot" style="background:${b.def.color}"></span><span class="nm">${b.def.name}<small>${b.def.role}</small></span><span class="badge"></span><em class="dnd">勿扰</em>`;
@@ -1309,7 +1314,7 @@ dirRing.rotation.x=-Math.PI/2; dirRing.scale.set(1.0,0.9,1); dirRing.position.se
 const dirDisc=new THREE.Mesh(new THREE.CircleGeometry(3.45,72),new THREE.MeshBasicMaterial({color:'#ffcf70',transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
 dirDisc.rotation.x=-Math.PI/2; dirDisc.scale.set(1.0,0.9,1); dirDisc.position.set(DIR.cx,0.145,DIR.cz); scene.add(dirDisc);
 let dirLblTxt='';
-const LOUNGE_SOFA_CFG={seat:0.7,dz:0,lean:0.1}, LIFE_LOUNGE={x:-14.1,z:4.62};
+const LOUNGE_SOFA_CFG={seat:0.5,dz:0,lean:0.1}, LIFE_LOUNGE={x:-14.36,z:4.5};
 let lifeBot=null;
 const LIFE_PATH=()=>[V(-14.1,3.3),V(-12,-2.0),V(-9.9,-2.0),V(-9.9,-12.35),V(-11.75,-12.35),V(-12.15,-11.3),V(WING_S.x,WING_S.z)];
 function updateLife(){ const b=lifeBot; if(!b) return;
@@ -1343,8 +1348,8 @@ function animate(){
   const RES={
     herald:{x:SOFA_END,z:SOFA_CZ-SOFA_DZ+0.12,rot:0,res:'sofa',cfg:{seat:0.58,dz:0,lean:0.08}},
     marshall:{x:SOFA_END,z:SOFA_CZ+SOFA_DZ-0.12,rot:Math.PI,res:'sofa',cfg:{seat:0.58,dz:0,lean:0.08}},
-    health:{x:-16.9,z:4.62,rot:Math.PI,res:'lounge',cfg:LOUNGE_SOFA_CFG},
-    fashion:{x:-15.5,z:4.62,rot:Math.PI,res:'lounge',cfg:LOUNGE_SOFA_CFG},
+    health:{x:-16.64,z:4.5,rot:Math.PI,res:'lounge',cfg:LOUNGE_SOFA_CFG},
+    fashion:{x:-15.5,z:4.5,rot:Math.PI,res:'lounge',cfg:LOUNGE_SOFA_CFG},
     life:{x:LIFE_LOUNGE.x,z:LIFE_LOUNGE.z,rot:Math.PI,res:'life',cfg:LOUNGE_SOFA_CFG},
     kb:{x:-15.8,z:8.27,rot:0,res:'library',cfg:{seat:0.51,dz:0,lean:-0.05}} };
   for(const [id,p] of Object.entries(RES)){ const def=DATA.bots.find(b=>b.id===id); if(!def) continue;

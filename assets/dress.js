@@ -80,7 +80,11 @@ export function buildReceptionist(THREE, SkeletonUtils, scene, style){
   rot('J_Bip_L_UpperArm',0,0,1.25); rot('J_Bip_R_UpperArm',0,0,-1.25); rot('J_Bip_L_LowerArm',0,-1.25,0); rot('J_Bip_R_LowerArm',0,1.25,0);
   // —— 经典黑色尖头高跟浅口鞋（程序化蒙皮网格，替换 VRoid 原乐福鞋）：杏仁尖头、低鞋口露出脚背、约 5cm 细跟 ——
   let LEGLIFT=0;
-  { m.traverse(o=>{ if(o.isMesh&&o.material&&/Shoes/.test(o.material.name||'')) o.visible=false; });
+  { m.traverse(o=>{ if(!o.isSkinnedMesh||!o.geometry||o.geometry.userData.ankled) return; const P=o.geometry.attributes.position; if(!P||P.count<5000) return;   // 脚踝塑形（一次性，几何共享）
+      for(let i=0;i<P.count;i++){ const y=P.getY(i); if(y<0.045||y>0.26) continue; const x=P.getX(i), z=P.getZ(i); const xc=(x<0?-1:1)*0.0475, zc=0.03;
+        const bump=Math.exp(-Math.pow((y-0.10)/0.045,2)); P.setX(i,xc+(x-xc)*(1-0.20*bump)); P.setZ(i,zc+(z-zc)*(1-0.13*bump)); }
+      P.needsUpdate=true; o.geometry.userData.ankled=true; });
+    m.traverse(o=>{ if(o.isMesh&&o.material&&/Shoes/.test(o.material.name||'')) o.visible=false; });
     let proto=null; m.traverse(o=>{ if(o.isSkinnedMesh&&!proto) proto=o; }); const bones=proto.skeleton.bones;
     const YP=0.103,ZP=0.025,YT=0.040,ZT=-0.085,YB0=0.011,ZV=-0.075,LZ=0.034,OW=0.032,CXA=0.0475;
     const ss=(a,b,x)=>{ const t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
@@ -88,8 +92,8 @@ export function buildReceptionist(THREE, SkeletonUtils, scene, style){
       let i=0; while(z>tab[i+1][0]) i++; const p0=tab[Math.max(0,i-1)],p1=tab[i],p2=tab[i+1],p3=tab[Math.min(tab.length-1,i+2)]; const h=p2[0]-p1[0]; const t=(z-p1[0])/h;
       const m1=(p2[1]-p0[1])/(p2[0]-p0[0])*h, m2=(p3[1]-p1[1])/(p3[0]-p1[0])*h; const t2=t*t,t3=t2*t;
       return (2*t3-3*t2+1)*p1[1]+(t3-2*t2+t)*m1+(-2*t3+3*t2)*p2[1]+(t3-t2)*m2; };
-    const HW=[[-0.158,0],[-0.150,0.006],[-0.140,0.015],[-0.128,0.0255],[-0.11,0.0355],[-0.09,0.041],[-0.065,0.0445],[-0.04,0.0445],[-0.01,0.0425],[0.02,0.040],[0.05,0.0375],[0.075,0.032],[0.09,0.0225],[0.097,0]];
-    const HT=[[-0.158,0.011],[-0.150,0.017],[-0.140,0.028],[-0.128,0.040],[-0.11,0.0465],[-0.09,0.0535],[-0.075,0.0605]];
+    const HW=[[-0.174,0],[-0.166,0.0035],[-0.156,0.0095],[-0.144,0.0175],[-0.130,0.027],[-0.11,0.0365],[-0.09,0.0415],[-0.065,0.0445],[-0.04,0.0445],[-0.01,0.0425],[0.02,0.040],[0.05,0.0375],[0.075,0.032],[0.09,0.0225],[0.097,0]];
+    const HT=[[-0.174,0.0095],[-0.166,0.0125],[-0.156,0.019],[-0.144,0.030],[-0.130,0.0405],[-0.11,0.0475],[-0.09,0.0545],[-0.075,0.0605]];
     const YE=[[-0.075,0.0606],[-0.06,0.0585],[-0.045,0.0535],[-0.03,0.0475],[-0.01,0.043],[0.01,0.041],[0.03,0.043],[0.05,0.052],[0.07,0.062],[0.085,0.068],[0.097,0.070]];
     const secH=z=>{ const h0=cr(HT,ZV)-YB0; return z<=ZV?Math.max(0.004,cr(HT,z)-YB0):(z<ZV+LZ?h0+(0.075-h0)*ss(ZV,ZV+LZ,z):0.075); };
     const tmaxF=z=>{ if(z<=ZV) return Math.PI/2; return Math.asin(Math.min(1,Math.pow(Math.max(0,(cr(YE,z)-YB0)/secH(z)),1/EX))); };
@@ -97,11 +101,11 @@ export function buildReceptionist(THREE, SkeletonUtils, scene, style){
     const bend=(z,y,th)=>{ const w=wT(z); const dz=z-ZT,dy=y-YT; const z2=ZT+dy*Math.sin(th)+dz*Math.cos(th), y2=YT+dy*Math.cos(th)-dz*Math.sin(th); return [z*(1-w)+z2*w, y*(1-w)+y2*w]; };
     const G=(z,y,th)=>{ const dz=z-ZP,dy=y-YP; return [ZP+dz*Math.cos(th)-dy*Math.sin(th), YP+dy*Math.cos(th)+dz*Math.sin(th)]; };
     const Gi=(zg,yg,th)=>{ const dz=zg-ZP,dy=yg-YP; return [ZP+dz*Math.cos(th)+dy*Math.sin(th), YP+dy*Math.cos(th)-dz*Math.sin(th)]; };
-    const stations=[]; for(let z=-0.158;z<0.0971;z+=0.004) stations.push(Math.min(z,0.097)); stations[stations.length-1]=0.097;
+    const stations=[]; for(let z=-0.174;z<0.0971;z+=0.004) stations.push(Math.min(z,0.097)); stations[stations.length-1]=0.097;
     const floorOf=th=>{ let f=9; for(const z of stations){ const b=bend(z,0,th); f=Math.min(f,G(b[0],b[1],th)[1]); } return f; };
     const HEEL=0.05; const heelH=th=>G(0.074,0,th)[1]-floorOf(th);
     let lo=0.05,hi=0.8; for(let k=0;k<40;k++){ const mid=(lo+hi)/2; if(heelH(mid)<HEEL) lo=mid; else hi=mid; } const TH=(lo+hi)/2; const yF=floorOf(TH);
-    LEGLIFT=(YP-yF)-0.100;
+    LEGLIFT=(YP-yF)-0.100+0.044;   // v34：鞋底原先陷入地面约 5.7cm（细跟看不见），抬高足部使跟/掌底刚好落在地面
     const shoeMat=new THREE.MeshPhysicalMaterial({color:'#0b0b0f',roughness:0.3,metalness:0,clearcoat:0.55,clearcoatRoughness:0.25,side:THREE.DoubleSide});
     const build=(sg,S)=>{
       const iF=bones.indexOf(bone('J_Bip_'+S+'_Foot')), iT=bones.indexOf(bone('J_Bip_'+S+'_ToeBase'));
@@ -114,14 +118,17 @@ export function buildReceptionist(THREE, SkeletonUtils, scene, style){
         stations.forEach(z=>{ const hw=cr(HW,z), H=secH(z), tm=tmaxF(z); const row=[]; for(let j=0;j<=NJ;j++){ const t=tm*j/NJ; const X=side*hw*Math.pow(Math.cos(t),EX), y=YB0+H*Math.pow(Math.sin(t),EX); row.push(pos.length/3); pos.push(XA(X),y,z); } rows.push(row); });
         for(let i=0;i<rows.length-1;i++) for(let j=0;j<NJ;j++){ const a=rows[i][j],b=rows[i][j+1],c=rows[i+1][j],d=rows[i+1][j+1]; idx.push(a,c,b,b,c,d); }
         mkMesh(pos,idx,false,wT); }
-      { const pos=[],idx=[]; stations.forEach(z=>{ const hw=cr(HW,z)+0.001; for(const [X,y] of [[-hw,YB0],[hw,YB0],[-hw,0],[hw,0]]) pos.push(XA(X),y,z); });
+      { const pos=[],idx=[]; stations.forEach(z=>{ const hw=cr(HW,z)+0.001; const ya=0.0078*Math.exp(-Math.pow((z-0.0)/0.05,2)); for(const [X,y] of [[-hw,YB0],[hw,YB0],[-hw,ya],[hw,ya]]) pos.push(XA(X),y,z); });
         for(let i=0;i<stations.length-1;i++){ const a=i*4,b=a+4; for(const [p,q,r,s] of [[0,1,4,5],[2,3,6,7],[0,2,4,6],[1,3,5,7]]) idx.push(a+p,a+q,b+p,a+q,b+q,b+p); }
         mkMesh(pos,idx,false,wT); }
-      { const zf0=0.052,zf1=0.093,yt=0.002; const gb=G(zf1,yt,TH); const zbB=gb[0]-0.002, zbF=zbB-0.016; const fb=Gi(zbB,yF,TH), ff=Gi(zbF,yF,TH);
-        const top=[[-0.0165,yt,zf0],[0.0165,yt,zf0],[0.0165,yt,zf1],[-0.0165,yt,zf1]];
-        const bot=[[-0.0065,ff[1],ff[0]],[0.0065,ff[1],ff[0]],[0.0065,fb[1],fb[0]],[-0.0065,fb[1],fb[0]]];
-        const pos=[]; for(const [x,y,z] of top.concat(bot)) pos.push(XA(x),y,z);
-        const idx=[0,1,2,0,2,3, 4,6,5,4,7,6, 0,4,5,0,5,1, 1,5,6,1,6,2, 2,6,7,2,7,3, 3,7,4,3,4,0]; mkMesh(pos,idx,true,null); }
+      { const zf0=0.058,zf1=0.093,yt=0.002; const gb=G(zf1,yt,TH); const zbB=gb[0]-0.002, zbF=zbB-0.0125; const fb=Gi(zbB,yF,TH), ff=Gi(zbF,yF,TH);
+        const T=[[-0.0125,yt,zf0],[0.0125,yt,zf0],[0.0125,yt,zf1],[-0.0125,yt,zf1]];
+        const Bt=[[-0.0040,ff[1],ff[0]],[0.0040,ff[1],ff[0]],[0.0040,fb[1],fb[0]],[-0.0040,fb[1],fb[0]]];
+        const mid=T.map((t,k)=>[t[0]+(Bt[k][0]-t[0])*0.5,t[1]+(Bt[k][1]-t[1])*0.5,t[2]+(Bt[k][2]-t[2])*0.5]);   // 中段
+        const cx=0, cz=(mid[0][2]+mid[2][2])/2; const wm=mid.map(p=>[cx+(p[0]-cx)*0.72,p[1],cz+(p[2]-cz)*0.72]);   // 收腰：细跟中段更细
+        const R=[T,wm,Bt]; const pos=[]; for(const r of R) for(const [x,y,z] of r) pos.push(XA(x),y,z);
+        const idx=[0,1,2,0,2,3, 8,10,9,8,11,10]; for(let q=0;q<2;q++) for(let e=0;e<4;e++){ const a=q*4+e,b=q*4+(e+1)%4,c=a+4,d=b+4; idx.push(a,c,d,a,d,b); }
+        mkMesh(pos,idx,true,null); }
     };
     build(-1,'L'); build(1,'R');
     for(const S of ['L','R']){ rot('J_Bip_'+S+'_Foot',-TH,0,0); rot('J_Bip_'+S+'_ToeBase',TH,0,0); }
