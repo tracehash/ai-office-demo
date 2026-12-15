@@ -24,11 +24,11 @@ export function buildReceptionist(THREE, SkeletonUtils, scene, style){
   const strand=new THREE.CanvasTexture(sc); strand.wrapS=strand.wrapT=THREE.RepeatWrapping; strand.colorSpace=THREE.SRGBColorSpace;
   const hairMat=new THREE.MeshPhysicalMaterial({map:strand,bumpMap:strand,bumpScale:0.6,color:HAIR,roughness:0.55,metalness:0,clearcoat:0.08,clearcoatRoughness:0.6,side:THREE.DoubleSide,});
   const C=[0,1.480,0.004], RX=0.108, RY=0.128, RZF=0.118, RZB=0.128;
-  const lowTab=[[0,1.512],[0.7,1.510],[1.25,1.500],[1.55,1.480],[1.95,1.440],[2.5,1.405],[Math.PI,1.395]];
+  const lowTab=[[0,1.517],[0.45,1.514],[0.75,1.490],[1.0,1.463],[1.25,1.443],[1.55,1.435],[1.95,1.429],[2.5,1.402],[Math.PI,1.395]];
   const lowY=a=>{ a=((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; const ap=a, aa=Math.abs(a); let y=lowTab[lowTab.length-1][1]; for(let i=1;i<lowTab.length;i++){ if(aa<=lowTab[i][0]){ const t=(aa-lowTab[i-1][0])/(lowTab[i][0]-lowTab[i-1][0]); const sm=t*t*(3-2*t); y=lowTab[i-1][1]+(lowTab[i][1]-lowTab[i-1][1])*sm; break; } }
-    return y+0.040*Math.exp(-Math.pow(ap-0.25,2)/(2*0.5*0.5)); };   // 弧形发际线：偏分侧略高，另一侧顺着额角柔和下落
-  const NA=72, NV=22; const pts=[],idx=[];
-  const surf=(a,phi,lift)=>{  const ap=a>Math.PI?a-2*Math.PI:a; const puff=1+0.035*Math.exp(-Math.pow(ap/0.75,2))*Math.max(0,Math.sin(phi)); lift+=0.007*Math.exp(-Math.pow((phi-1.15)/0.32,2))*(Math.cos(a)>-0.2?0.35:1);  /* 头顶后侧微微蓬起 */  // 前额处微微隆起
+    return y+0.012*Math.exp(-Math.pow(ap-0.25,2)/(2*0.5*0.5)); };   // 弧形发际线：偏分侧略高，另一侧顺着额角柔和下落
+  const NA=144, NV=22; const pts=[],idx=[];
+  const surf=(a,phi,lift)=>{  const ap=a>Math.PI?a-2*Math.PI:a; const puff=1+0.012*Math.exp(-Math.pow(ap/0.75,2))*Math.max(0,Math.sin(phi)); lift+=0.003*Math.exp(-Math.pow((phi-1.15)/0.32,2))*(Math.cos(a)>-0.2?0.35:1);  /* 头顶后侧微微蓬起 */  // 前额处微微隆起
     const cp=Math.cos(phi); const rx=(RX+lift)*puff, rz=((Math.cos(a)>0?RZF:RZB)+lift);
     return [rx*cp*Math.sin(a), C[1]+(RY+lift)*Math.sin(phi), C[2]-rz*cp*Math.cos(a)*(1+0.5*(puff-1))]; };
   for(let i=0;i<=NA;i++){ const a=i/NA*Math.PI*2; const yb=lowY(a); const sb=Math.max(-0.9,Math.min(0.97,(yb-C[1])/RY)); const pb=Math.asin(sb);
@@ -39,11 +39,13 @@ export function buildReceptionist(THREE, SkeletonUtils, scene, style){
   // 偏分线：从前额发际沿头皮向后，浅色细线
   { const side=1; const cur=[]; for(let k=0;k<=14;k++){ const t=k/14; const a=side*(0.34*(1-t)+0.09*Math.sin(t*Math.PI)); const phi=Math.asin(Math.max(-0.9,Math.min(0.97,(lowY(a)-C[1])/RY)))+(Math.PI/2-0.12-Math.asin((lowY(a)-C[1])/RY))*Math.pow(t,0.9); const p=surf(a,phi,0.0012); cur.push(new THREE.Vector3(p[0]-HEAD[0],p[1]-HEAD[1],p[2]-HEAD[2])); }
     const part=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cur),24,0.0016,5),new THREE.MeshStandardMaterial({color:style===1?'#8a6a58':'#5b4a48',roughness:0.7})); bone('J_Bip_C_Head').add(part); }
-  // 低位发髻（盘在颈后，带发网圈）
-  { const g=new THREE.Group(); const bun=new THREE.Mesh(new THREE.SphereGeometry(0.047,28,20),hairMat); bun.scale.set(1.05,0.92,0.92); g.add(bun);
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(0.034,0.013,10,28),hairMat); ring.rotation.x=0; ring.position.z=0.012; g.add(ring);
-    const pin=new THREE.Mesh(new THREE.CylinderGeometry(0.0035,0.0035,0.085,6),std('#1b1b1f',0.35)); pin.rotation.z=Math.PI/2; pin.position.set(0,0.0,0.03); /* 无发簪 */
-    g.position.set(0-HEAD[0],1.425-HEAD[1],0.112-HEAD[2]); bone('J_Bip_C_Head').add(g); }
+  // 低位发髻（紧致圆髻，盘在枕骨下方、颈后略上）+ 深蓝小发饰
+  { const g=new THREE.Group(); const bun=new THREE.Mesh(new THREE.SphereGeometry(0.039,32,22),hairMat); bun.scale.set(1.1,0.95,0.92); g.add(bun);
+    for(const [rz,rx] of [[0.55,0.2],[-0.55,0.2]]){ const rg=new THREE.Mesh(new THREE.TorusGeometry(0.0375,0.0052,8,40),hairMat); rg.rotation.set(rx,0.95,rz); rg.scale.set(1.05,0.95,0.9); g.add(rg); }
+    const navy=std(style===1?'#2c5ea8':'#243f7d',0.4);
+    const clip=new THREE.Mesh(new THREE.BoxGeometry(0.036,0.0075,0.0046),navy); clip.position.set(0,0.0345,0.0165); clip.rotation.x=-0.62; g.add(clip);
+    const gem=new THREE.Mesh(new THREE.SphereGeometry(0.0036,10,8),std('#e9f0fa',0.3)); gem.position.set(0,0.0372,0.0225); g.add(gem);
+    g.position.set(0-HEAD[0],1.442-HEAD[1],0.150-HEAD[2]); bone('J_Bip_C_Head').add(g); }
   // —— 领巾：蓝白小菱格花纹（式样参考，无标识）——
   { const cv=document.createElement('canvas'); cv.width=cv.height=128; const c=cv.getContext('2d'); c.fillStyle=style===1?'#2c5ea8':'#243f7d'; c.fillRect(0,0,128,128);
     c.fillStyle='#e9f0fa'; for(let y=0;y<4;y++)for(let x=0;x<4;x++){ c.save(); c.translate(x*32+16,y*32+16); c.rotate(Math.PI/4); c.fillRect(-4,-4,8,8); c.restore(); }
@@ -76,7 +78,57 @@ export function buildReceptionist(THREE, SkeletonUtils, scene, style){
     { const cm=std(style===1?'#8fadd0':'#aeb2ba',0.75); cm.side=THREE.DoubleSide; const col=new THREE.Mesh(new THREE.CylinderGeometry(0.066,0.058,0.028,28,1,true,Math.PI+0.95,Math.PI*2-1.9),cm); col.position.set(0,1.318-NECK[1],0.017-NECK[2]); col.frustumCulled=false; col.castShadow=true; bone('J_Bip_C_Neck').add(col); } }
   // —— 坐姿 ——
   rot('J_Bip_L_UpperArm',0,0,1.25); rot('J_Bip_R_UpperArm',0,0,-1.25); rot('J_Bip_L_LowerArm',0,-1.25,0); rot('J_Bip_R_LowerArm',0,1.25,0);
-  rot('J_Bip_L_UpperLeg',1.5,0,0); rot('J_Bip_R_UpperLeg',1.5,0,0); rot('J_Bip_L_LowerLeg',-1.5,0,0); rot('J_Bip_R_LowerLeg',-1.5,0,0);
+  // —— 经典黑色尖头高跟浅口鞋（程序化蒙皮网格，替换 VRoid 原乐福鞋）：杏仁尖头、低鞋口露出脚背、约 5cm 细跟 ——
+  let LEGLIFT=0;
+  { m.traverse(o=>{ if(o.isMesh&&o.material&&/Shoes/.test(o.material.name||'')) o.visible=false; });
+    let proto=null; m.traverse(o=>{ if(o.isSkinnedMesh&&!proto) proto=o; }); const bones=proto.skeleton.bones;
+    const YP=0.103,ZP=0.025,YT=0.040,ZT=-0.085,YB0=0.011,ZV=-0.075,LZ=0.034,OW=0.032,CXA=0.0475;
+    const ss=(a,b,x)=>{ const t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
+    const cr=(tab,z)=>{ if(z<=tab[0][0]) return tab[0][1]; if(z>=tab[tab.length-1][0]) return tab[tab.length-1][1];
+      let i=0; while(z>tab[i+1][0]) i++; const p0=tab[Math.max(0,i-1)],p1=tab[i],p2=tab[i+1],p3=tab[Math.min(tab.length-1,i+2)]; const h=p2[0]-p1[0]; const t=(z-p1[0])/h;
+      const m1=(p2[1]-p0[1])/(p2[0]-p0[0])*h, m2=(p3[1]-p1[1])/(p3[0]-p1[0])*h; const t2=t*t,t3=t2*t;
+      return (2*t3-3*t2+1)*p1[1]+(t3-2*t2+t)*m1+(-2*t3+3*t2)*p2[1]+(t3-t2)*m2; };
+    const HW=[[-0.158,0],[-0.150,0.006],[-0.140,0.015],[-0.128,0.0255],[-0.11,0.0355],[-0.09,0.041],[-0.065,0.0445],[-0.04,0.0445],[-0.01,0.0425],[0.02,0.040],[0.05,0.0375],[0.075,0.032],[0.09,0.0225],[0.097,0]];
+    const HT=[[-0.158,0.011],[-0.150,0.017],[-0.140,0.028],[-0.128,0.040],[-0.11,0.0465],[-0.09,0.0535],[-0.075,0.0605]];
+    const YE=[[-0.075,0.0606],[-0.06,0.0585],[-0.045,0.0535],[-0.03,0.0475],[-0.01,0.043],[0.01,0.041],[0.03,0.043],[0.05,0.052],[0.07,0.062],[0.085,0.068],[0.097,0.070]];
+    const secH=z=>{ const h0=cr(HT,ZV)-YB0; return z<=ZV?Math.max(0.004,cr(HT,z)-YB0):(z<ZV+LZ?h0+(0.075-h0)*ss(ZV,ZV+LZ,z):0.075); };
+    const tmaxF=z=>{ if(z<=ZV) return Math.PI/2; return Math.asin(Math.min(1,Math.pow(Math.max(0,(cr(YE,z)-YB0)/secH(z)),1/EX))); };
+    const EX=0.6; const wT=z=>1-ss(-0.095,-0.045,z);
+    const bend=(z,y,th)=>{ const w=wT(z); const dz=z-ZT,dy=y-YT; const z2=ZT+dy*Math.sin(th)+dz*Math.cos(th), y2=YT+dy*Math.cos(th)-dz*Math.sin(th); return [z*(1-w)+z2*w, y*(1-w)+y2*w]; };
+    const G=(z,y,th)=>{ const dz=z-ZP,dy=y-YP; return [ZP+dz*Math.cos(th)-dy*Math.sin(th), YP+dy*Math.cos(th)+dz*Math.sin(th)]; };
+    const Gi=(zg,yg,th)=>{ const dz=zg-ZP,dy=yg-YP; return [ZP+dz*Math.cos(th)+dy*Math.sin(th), YP+dy*Math.cos(th)-dz*Math.sin(th)]; };
+    const stations=[]; for(let z=-0.158;z<0.0971;z+=0.004) stations.push(Math.min(z,0.097)); stations[stations.length-1]=0.097;
+    const floorOf=th=>{ let f=9; for(const z of stations){ const b=bend(z,0,th); f=Math.min(f,G(b[0],b[1],th)[1]); } return f; };
+    const HEEL=0.05; const heelH=th=>G(0.074,0,th)[1]-floorOf(th);
+    let lo=0.05,hi=0.8; for(let k=0;k<40;k++){ const mid=(lo+hi)/2; if(heelH(mid)<HEEL) lo=mid; else hi=mid; } const TH=(lo+hi)/2; const yF=floorOf(TH);
+    LEGLIFT=(YP-yF)-0.100;
+    const shoeMat=new THREE.MeshPhysicalMaterial({color:'#0b0b0f',roughness:0.3,metalness:0,clearcoat:0.55,clearcoatRoughness:0.25,side:THREE.DoubleSide});
+    const build=(sg,S)=>{
+      const iF=bones.indexOf(bone('J_Bip_'+S+'_Foot')), iT=bones.indexOf(bone('J_Bip_'+S+'_ToeBase'));
+      const mkMesh=(pos,idx,flat,wfun)=>{ let g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); if(flat) g=g.toNonIndexed(); g.computeVertexNormals();
+        const P=g.getAttribute('position'); const si=[],sw=[]; for(let i=0;i<P.count;i++){ const w=wfun?wfun(P.getZ(i)):0; si.push(iF,iT,0,0); sw.push(1-w,w,0,0); }
+        g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4)); g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4));
+        const me=new THREE.SkinnedMesh(g,shoeMat); me.castShadow=true; me.frustumCulled=false; me.bindMode=proto.bindMode; proto.parent.add(me); me.bind(proto.skeleton,proto.bindMatrix); return me; };
+      const NJ=18; const XA=X=>sg*(CXA+X);
+      for(const side of [1,-1]){ const pos=[],idx=[]; const rows=[];
+        stations.forEach(z=>{ const hw=cr(HW,z), H=secH(z), tm=tmaxF(z); const row=[]; for(let j=0;j<=NJ;j++){ const t=tm*j/NJ; const X=side*hw*Math.pow(Math.cos(t),EX), y=YB0+H*Math.pow(Math.sin(t),EX); row.push(pos.length/3); pos.push(XA(X),y,z); } rows.push(row); });
+        for(let i=0;i<rows.length-1;i++) for(let j=0;j<NJ;j++){ const a=rows[i][j],b=rows[i][j+1],c=rows[i+1][j],d=rows[i+1][j+1]; idx.push(a,c,b,b,c,d); }
+        mkMesh(pos,idx,false,wT); }
+      { const pos=[],idx=[]; stations.forEach(z=>{ const hw=cr(HW,z)+0.001; for(const [X,y] of [[-hw,YB0],[hw,YB0],[-hw,0],[hw,0]]) pos.push(XA(X),y,z); });
+        for(let i=0;i<stations.length-1;i++){ const a=i*4,b=a+4; for(const [p,q,r,s] of [[0,1,4,5],[2,3,6,7],[0,2,4,6],[1,3,5,7]]) idx.push(a+p,a+q,b+p,a+q,b+q,b+p); }
+        mkMesh(pos,idx,false,wT); }
+      { const zf0=0.052,zf1=0.093,yt=0.002; const gb=G(zf1,yt,TH); const zbB=gb[0]-0.002, zbF=zbB-0.016; const fb=Gi(zbB,yF,TH), ff=Gi(zbF,yF,TH);
+        const top=[[-0.0165,yt,zf0],[0.0165,yt,zf0],[0.0165,yt,zf1],[-0.0165,yt,zf1]];
+        const bot=[[-0.0065,ff[1],ff[0]],[0.0065,ff[1],ff[0]],[0.0065,fb[1],fb[0]],[-0.0065,fb[1],fb[0]]];
+        const pos=[]; for(const [x,y,z] of top.concat(bot)) pos.push(XA(x),y,z);
+        const idx=[0,1,2,0,2,3, 4,6,5,4,7,6, 0,4,5,0,5,1, 1,5,6,1,6,2, 2,6,7,2,7,3, 3,7,4,3,4,0]; mkMesh(pos,idx,true,null); }
+    };
+    build(-1,'L'); build(1,'R');
+    for(const S of ['L','R']){ rot('J_Bip_'+S+'_Foot',-TH,0,0); rot('J_Bip_'+S+'_ToeBase',TH,0,0); }
+    m.userData.pumpInfo={TH,yF,LEGLIFT}; }
+  m.updateMatrixWorld(true); const wp=n=>{ const v=new THREE.Vector3(); bone(n).getWorldPosition(v); return v; }; const LTH=wp('J_Bip_L_UpperLeg').distanceTo(wp('J_Bip_L_LowerLeg'));
+  const LA=Math.acos(Math.max(-1,Math.min(1,Math.cos(1.5)-LEGLIFT/LTH)));
+  rot('J_Bip_L_UpperLeg',LA,0,0); rot('J_Bip_R_UpperLeg',LA,0,0); rot('J_Bip_L_LowerLeg',-LA,0,0); rot('J_Bip_R_LowerLeg',-LA,0,0);
   rot('J_Bip_C_Head',-0.05,0,0);
   return m;
 }
