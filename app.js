@@ -622,6 +622,23 @@ for(const bx of [5.3,8.6]){
   const back=new THREE.Mesh(new THREE.PlaneGeometry(3.1,2.4),MAT.walnut); back.rotation.y=Math.PI; back.position.set(bx,1.2,12.55); scene.add(back);   // 单面后墙：朝舱内可见，从南侧相机看不遮挡
   box(0.05,2.4,0.05,C.metal,bx-1.55,1.2,8.0); box(0.05,2.4,0.05,C.metal,bx+1.55,1.2,8.0); box(0.05,2.4,0.05,C.metal,bx,1.2,8.0);
   for(const dx of [-0.18,0.18]) box(0.03,0.55,0.04,'#c9a24e',bx+dx,1.1,7.94);   // 门把手（黄铜）
+// 专注舱西侧内墙：白板（胡桃木细框 + 白色板面 + 笔槽）+ 24 小时工业风数字时钟（实时，每分钟更新）
+{ const clockTexs=[];
+  const cc=document.createElement('canvas'); cc.width=256; cc.height=128;
+  function drawPodClock(){ const c=cc.getContext('2d'); c.fillStyle='#0d0f11'; c.fillRect(0,0,256,128);
+    const t=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hour12:false});
+    c.fillStyle='#ffb454'; c.font='bold 84px "DejaVu Sans Mono",monospace'; c.textAlign='center'; c.textBaseline='middle'; c.shadowColor='rgba(255,170,80,0.8)'; c.shadowBlur=14; c.fillText(t,128,68); c.shadowBlur=0;
+    for(const tx of clockTexs) tx.needsUpdate=true; }
+  for(const wx of [3.75+0.065,7.05+0.065]){
+    // 白板：沿 z 方向，靠北侧
+    const bz=9.55; boxM(0.04,1.05,1.7,MAT.walnut,wx+0.02,1.55,bz); const wb=new THREE.Mesh(new THREE.PlaneGeometry(1.62,0.97),M('#f7f6f2',{roughness:0.35})); wb.rotation.y=Math.PI/2; wb.position.set(wx+0.045,1.55,bz); scene.add(wb);
+    boxM(0.09,0.03,1.5,MAT.walnutDark,wx+0.06,0.99,bz); for(const [dz,col] of [[-0.3,'#2b5fb3'],[0,'#c0392b'],[0.3,'#222']]) box(0.025,0.02,0.16,col,wx+0.07,1.02,bz+dz);
+    // 时钟：南侧，靠近工位
+    const cz=11.25; box(0.06,0.42,0.8,'#2b2e31',wx+0.03,1.78,cz); box(0.02,0.46,0.84,'#4a4e52',wx+0.01,1.78,cz);
+    const ct=new THREE.CanvasTexture(cc); ct.colorSpace=THREE.SRGBColorSpace; clockTexs.push(ct);
+    const cp=new THREE.Mesh(new THREE.PlaneGeometry(0.72,0.36),new THREE.MeshBasicMaterial({map:ct,toneMapped:false})); cp.rotation.y=Math.PI/2; cp.position.set(wx+0.065,1.78,cz); scene.add(cp);
+    for(const dz of [-0.36,0.36]) for(const dy of [-0.18,0.18]) box(0.012,0.025,0.025,'#8a8f94',wx+0.062,1.78+dy,cz+dz); }
+  drawPodClock(); setInterval(drawPodClock,15000); }
 }
 // 前台 · 茶水间：奶油色墙 + “31V AI 团队”标识、琥珀色玻璃前台、咖啡吧、焦糖皮椅
 // 前台 logo 墙：奶油色实墙，北面紧贴会议室南侧玻璃隔断（z=-3.95）
@@ -640,9 +657,9 @@ box(4.4,0.1,0.8,C.walnutDark,15.6,0.75,4.2);             // 台内工作面
 { // 前台台面：两台略大的签到平板（斜立在支架上，屏幕朝向客人一侧）+ 日本盆栽 + 黄铜小台灯
   const ty=1.17, tz=5.55;
   function pad(px){ const g=new THREE.Group(); g.position.set(px,ty,tz); scene.add(g);
-    box(0.6,0.02,0.2,'#3a3a3a',0,0.01,-0.12,g);                                  // 支架底座
-    box(0.06,0.22,0.03,'#3a3a3a',0,0.11,-0.14,g);                               // 支架立柱
-    const t=new THREE.Group(); t.position.set(0,0.24,0); t.rotation.x=0.42; g.add(t);   // 微向后倾，屏幕朝 +z 客人侧
+    box(0.6,0.02,0.2,'#3a3a3a',0,0.01,-0.16,g);                                  // 支架底座
+    box(0.06,0.22,0.03,'#3a3a3a',0,0.11,-0.17,g);                               // 支架立柱
+    const t=new THREE.Group(); t.position.set(0,0.24,0); t.rotation.x=-0.42; g.add(t);   // 顶部向北（接待员一侧）后倾，屏幕朝南（+z）客人来向
     box(0.56,0.38,0.025,'#1a1a1a',0,0,0,t); box(0.51,0.33,0.006,'#9ec6e8',0,0,0.015,t); }
   pad(14.9); pad(16.1);
   cyl(0.03,0.03,0.28,'#c9a24e',13.65,ty+0.14,tz-0.05,scene,8); cyl(0.08,0.08,0.02,'#c9a24e',13.65,ty+0.01,tz-0.05,scene,10);
@@ -654,19 +671,39 @@ box(4.4,0.1,0.8,C.walnutDark,15.6,0.75,4.2);             // 台内工作面
     for(const [dx,dy,sx,sy] of [[-0.12,0.46,0.2,0.07],[0.2,0.42,0.15,0.06],[0.04,0.36,0.13,0.05]]){ const f=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),M('#3f6b3a',{flatShading:true})); f.scale.set(sx,sy,sx*0.8); f.position.set(bx+dx,ty+dy,bz); f.castShadow=true; scene.add(f); } }
 }
 { // 前台后方：两把办公椅 + 两位静态接待员（装饰，不计入 bots、不参与状态与路径）
-  function receptionist(cx,suit,hair){ const cz=4.25;
+  function receptionist(cx,suit,hair,style){ const cz=4.25, skin='#f6dccb', fz=cz+0.0;
     chair(scene,cx,cz,0,'#3a3a3a',0.5);
-    box(0.4,0.1,0.36,suit,cx,0.58,cz-0.02);                                     // 裙
-    box(0.42,0.52,0.26,suit,cx,0.9,cz-0.03);                                    // 西装外套
-    box(0.14,0.34,0.02,'#f4f1ea',cx,0.94,cz+0.105);                             // 白色衬衫
-    box(0.05,0.1,0.02,'#8a2a3a',cx,0.98,cz+0.115);                              // 小领结/围巾点缀
-    for(const sx of [-1,1]) box(0.1,0.42,0.1,suit,cx+sx*0.26,0.86,cz+0.02);    // 手臂
-    cyl(0.05,0.05,0.08,'#f1d3bd',cx,1.2,cz-0.03,scene,8);
-    const head=new THREE.Mesh(new THREE.SphereGeometry(0.17,14,12),M('#f3d8c4',{roughness:0.7})); head.position.set(cx,1.4,cz-0.03); head.castShadow=true; scene.add(head);
-    const h=new THREE.Mesh(new THREE.SphereGeometry(0.185,14,12,0,Math.PI*2,0,Math.PI*0.42),M(hair,{roughness:0.5})); h.position.set(cx,1.42,cz-0.06); h.rotation.x=-0.35; scene.add(h);   // 整齐黑发
-    const bun=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6),M(hair,{roughness:0.5})); bun.position.set(cx,1.42,cz-0.21); scene.add(bun);
-    for(const sx of [-1,1]){ const e=new THREE.Mesh(new THREE.SphereGeometry(0.018,6,5),M('#2a1f1a')); e.position.set(cx+sx*0.06,1.41,cz+0.13); scene.add(e); } }
-  receptionist(14.6,'#26324f','#1d1714'); receptionist(16.6,'#4a4d55','#241b17');
+    // 修身西装：收腰外套、及膝裙、白衬衫翻领
+    const skirt=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.24,0.22,14),M(suit,{roughness:0.7})); skirt.position.set(cx,0.62,cz-0.02); scene.add(skirt);
+    const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.16,0.5,14),M(suit,{roughness:0.65})); torso.scale.z=0.72; torso.position.set(cx,0.96,cz-0.03); torso.castShadow=true; scene.add(torso);
+    box(0.12,0.3,0.015,'#f7f4ee',cx,1.0,cz+0.09);
+    for(const sx of [-1,1]){ const lp=box(0.07,0.26,0.015,suit,cx+sx*0.075,1.02,cz+0.1); lp.rotation.z=sx*0.35; }   // 翻领
+    box(0.035,0.07,0.012,'#9b3448',cx,1.08,cz+0.1);                                                               // 领结
+    for(const sx of [-1,1]){ const arm=new THREE.Mesh(new THREE.CapsuleGeometry(0.045,0.3,4,8),M(suit,{roughness:0.65})); arm.position.set(cx+sx*0.22,0.93,cz+0.03); arm.rotation.x=-0.35; scene.add(arm);
+      const hand=new THREE.Mesh(new THREE.SphereGeometry(0.04,8,6),M(skin)); hand.position.set(cx+sx*0.2,0.76,cz+0.17); scene.add(hand); }   // 双手自然放在台内工作面上
+    cyl(0.045,0.05,0.1,skin,cx,1.25,cz-0.02,scene,10);
+    // 面部：略椭圆脸型、眉眼、睫毛、腮红、唇色
+    const head=new THREE.Mesh(new THREE.SphereGeometry(0.165,20,16),M(skin,{roughness:0.6})); head.scale.set(0.92,1.08,0.95); head.position.set(cx,1.45,cz-0.02); head.castShadow=true; scene.add(head);
+    const front=cz-0.02+0.15;
+    for(const sx of [-1,1]){
+      const w=new THREE.Mesh(new THREE.SphereGeometry(0.026,10,8),M('#fbfaf7')); w.scale.set(1.25,0.8,0.4); w.position.set(cx+sx*0.06,1.465,front); scene.add(w);
+      const iris=new THREE.Mesh(new THREE.SphereGeometry(0.016,10,8),M('#4a2f22')); iris.scale.z=0.4; iris.position.set(cx+sx*0.06,1.463,front+0.008); scene.add(iris);
+      const pu=new THREE.Mesh(new THREE.SphereGeometry(0.008,8,6),M('#0d0a09')); pu.scale.z=0.4; pu.position.set(cx+sx*0.06,1.463,front+0.013); scene.add(pu);
+      const hi=new THREE.Mesh(new THREE.SphereGeometry(0.005,6,5),M('#ffffff')); hi.position.set(cx+sx*0.06+0.006,1.47,front+0.016); scene.add(hi);
+      const lash=box(0.06,0.008,0.008,'#1a1210',cx+sx*0.06,1.487,front+0.004); lash.rotation.z=sx*0.12;
+      const brow=box(0.065,0.009,0.008,hair,cx+sx*0.062,1.512,front-0.002); brow.rotation.z=sx*0.18;
+      const blush=new THREE.Mesh(new THREE.CircleGeometry(0.028,12),new THREE.MeshBasicMaterial({color:'#f0a3a0',transparent:true,opacity:0.45})); blush.position.set(cx+sx*0.1,1.415,front-0.012); blush.rotation.y=sx*0.35; scene.add(blush); }
+    const nose=new THREE.Mesh(new THREE.SphereGeometry(0.014,8,6),M('#f0cdb9')); nose.scale.set(0.8,1,0.8); nose.position.set(cx,1.435,front+0.012); scene.add(nose);
+    const lip=new THREE.Mesh(new THREE.SphereGeometry(0.03,10,8),M('#c8546a',{roughness:0.4})); lip.scale.set(1.3,0.45,0.35); lip.position.set(cx,1.378,front-0.004); scene.add(lip);
+    // 头发：光泽黑发；style 0 = 低发髻，style 1 = 利落波波头
+    const hm=M(hair,{roughness:0.28,metalness:0.08});
+    const cap=new THREE.Mesh(new THREE.SphereGeometry(0.178,20,16,0,Math.PI*2,0,Math.PI*0.46),hm); cap.scale.set(0.95,1.1,0.98); cap.position.set(cx,1.465,cz-0.045); cap.rotation.x=-0.3; scene.add(cap);
+    if(style===0){ const bun=new THREE.Mesh(new THREE.SphereGeometry(0.075,12,10),hm); bun.position.set(cx,1.43,cz-0.2); scene.add(bun);
+      for(const sx of [-1,1]){ const side=new THREE.Mesh(new THREE.SphereGeometry(0.06,10,8),hm); side.scale.set(0.45,1.6,0.8); side.position.set(cx+sx*0.15,1.42,cz-0.05); scene.add(side); } }
+    else { const bob=new THREE.Mesh(new THREE.SphereGeometry(0.185,20,16,0,Math.PI*2,0,Math.PI*0.62),hm); bob.scale.set(1.0,1.15,1.0); bob.position.set(cx,1.45,cz-0.06); scene.add(bob);
+      const cap2=new THREE.Mesh(new THREE.SphereGeometry(0.18,20,16,0,Math.PI*2,0,Math.PI*0.44),hm); cap2.scale.set(0.96,1.1,0.98); cap2.position.set(cx,1.47,cz-0.035); cap2.rotation.x=-0.32; scene.add(cap2); }
+  }
+  receptionist(14.6,'#26324f','#1a1412',0); receptionist(16.6,'#4a4d55','#221a16',1);
 }
 // 双面茶水岛台（与原等候座位对调，移到西侧）：两侧均可使用；两台同款咖啡机 + 两台同款嵌入式冰箱，交叉对角摆放
 { const ix=12.8, iz=9.9, IL=3.2, IW=1.2;
