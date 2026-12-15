@@ -581,6 +581,12 @@ for(let i=0;i<4;i++) addBooks({run:'z', from:7.4, to:12.2, y:0.15+i*0.55, front:
 for(let i=1;i<4;i++) box(0.5,0.04,5.2,'#93b2c6',-9.35,i*0.55+0.12,9.8);
 roundTable(-5.8,9.8,0.85,M(C.blue,{roughness:0.5}));
 for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]) loungeChair(-5.8+Math.sin(a)*1.45,9.8+Math.cos(a)*1.45,a+Math.PI,C.boucle);
+// 图书角长条沙发垫：沿书架前摆放的长凳（胡桃木底座 + 燕麦米色软垫 + 两个靠垫），与浅蓝书架、奶油色单椅协调
+{ const bx=-8.62, bz=9.8, L=3.0;
+  boxM(0.62,0.3,L,MAT.walnut,bx,0.15,bz);
+  for(const sz of [-1,1]) for(const sx of [-1,1]) box(0.06,0.08,0.06,'#3b2416',bx+sx*0.24,0.04,bz+sz*(L/2-0.12));
+  const cush=new THREE.Mesh(new THREE.BoxGeometry(0.66,0.16,L+0.04),M('#e3d3b4',{roughness:1})); cush.position.set(bx,0.38,bz); cush.castShadow=true; cush.receiveShadow=true; scene.add(cush);
+  for(const dz of [-0.95,0.95]){ const p=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.4,0.46),M('#c9b48c',{roughness:1})); p.position.set(bx-0.24,0.64,bz+dz); p.rotation.z=-0.18; p.castShadow=true; scene.add(p); } }
 // 阅读角（原禅意庭院位置）：矮书柜、焦糖皮扶手椅、大理石边几、黄铜落地灯、奶油色地毯
 box(4.4,0.035,4.0,'#e6dccb',0.8,0.075,10.7);
 { const pb=M(C.paleBlue); boxM(4.4,1.18,0.05,pb,0.8,0.59,8.15); for(const x of [-1.4,3.0]) boxM(0.05,1.18,0.45,pb,x,0.59,8.35); for(const y of [0.03,0.6,1.17]) box(4.4,0.04,0.45,'#93b2c6',0.8,y,8.35); }
