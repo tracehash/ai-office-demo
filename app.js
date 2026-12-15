@@ -190,7 +190,7 @@ boxM(9,3.4,0.4,MAT.concrete,15.5,1.7,-FZ-0.2);   // （总监室西、北外墙�
 boxM(0.4,3.4,11.0,MAT.concrete,-FX-0.2,1.7,7.7);
 for(let z=2.3;z<=12.8;z+=0.42) boxM(0.08,2.2,0.3,MAT.walnut,-FX+0.05,1.15,z,scene,false); // 休息区木格栅墙（北段 z -4~2.2 保留为落地玻璃幕墙）
 // 挂画与竖向灯带
-art(-FX+0.16,2.2,7.6,2.4,1.3,['#2443a6','#e3c7a0','#b4532a'],'x');
+art(-FX+0.16,2.3,4.3,2.4,1.3,['#2443a6','#e3c7a0','#b4532a'],'x');   // 挂画移到休息区沙发上方的木格栅墙（避开图书角嵌入式书架，完整可见）
 
 // ---------- 东京塔景观窗（落地玻璃幕墙 + 窗外实景照片） ----------
 // 照片：Tokyoship《Tokyo Minato Panorama》，CC BY-SA 3.0，经裁切/拼接/调色（见 README）
@@ -243,9 +243,9 @@ const viewMats=[]; let cityLightsMat=null; let cityViewPlane=null;
   // 左墙 z∈[-4.2,2.2]（6.4×3.4），以东京塔为中心裁切
   { const w=6.4, h=3.5, vspan=1, uspan=(w/h)*vspan/IMG_AR, uc=0.5012;   // 以东京塔为中心裁切
     const p=viewPlane(w,h,uc-uspan/2,uc+uspan/2,0,vspan); p.rotation.y=Math.PI/2; p.position.set(-FX-0.35,h/2,-1.0); scene.add(p);
-    // 休息区落地窗的窗外景色：从六本木新城森大厦望出去的港区景色（Daniel L. Lu《Tokyo Tower as seen from Mori Tower》，CC BY-SA 4.0）
-    const mt=new THREE.TextureLoader().load('assets/minato.jpg'); mt.colorSpace=THREE.SRGBColorSpace; mt.anisotropy=4;
-    const MAR=1920/1295, mw=w, mh=h, muspan=Math.min(1,(mw/mh)/MAR);
+    // 休息区落地窗的窗外景色：港区高层俯瞰彩虹桥、东京湾与台场天际线（Fg2《Tokyo Rainbow Bridge M4852》，公有领域）
+    const mt=new THREE.TextureLoader().load('assets/rainbow.jpg'); mt.colorSpace=THREE.SRGBColorSpace; mt.anisotropy=4;
+    const MAR=1920/1236, mw=w, mh=h, muspan=Math.min(1,(mw/mh)/MAR);
     const mg=new THREE.PlaneGeometry(mw,mh); const muv=mg.attributes.uv;
     for(let i=0;i<muv.count;i++){ muv.setXY(i, 0.5+(muv.getX(i)-0.5)*muspan, muv.getY(i)); }
     const mm=new THREE.MeshBasicMaterial({map:mt,toneMapped:false,side:THREE.DoubleSide}); viewMats.push(mm);
@@ -573,6 +573,14 @@ for(let i=0;i<4;i++) addBooks({run:'z', from:7.4, to:12.2, y:0.15+i*0.55, front:
 for(let i=1;i<4;i++) box(0.5,0.04,5.2,'#93b2c6',-9.35,i*0.55+0.12,9.8);
 roundTable(-5.8,9.8,0.85,M(C.blue,{roughness:0.5}));
 for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]) loungeChair(-5.8+Math.sin(a)*1.45,9.8+Math.cos(a)*1.45,a+Math.PI,C.boucle);
+{ // 嵌入式拱形书架：在西墙前做一段与墙面齐平的胡桃木护墙，书架嵌入其中的拱形壁龛（顶部为圆拱）
+  const sh=new THREE.Shape(); sh.moveTo(-2.9,0); sh.lineTo(2.9,0); sh.lineTo(2.9,3.4); sh.lineTo(-2.9,3.4); sh.lineTo(-2.9,0);
+  const hole=new THREE.Path(); hole.moveTo(-2.62,0); hole.lineTo(2.62,0); hole.lineTo(2.62,2.15); hole.absellipse(0,2.15,2.62,1.05,0,Math.PI,false); hole.lineTo(-2.62,0); sh.holes.push(hole);
+  const wg=new THREE.ExtrudeGeometry(sh,{depth:0.89,bevelEnabled:false,curveSegments:32});
+  const wall=new THREE.Mesh(wg,MAT.walnut); wall.rotation.y=-Math.PI/2; wall.position.set(-9.06,0,9.8); wall.castShadow=true; wall.receiveShadow=true; scene.add(wall);
+  const ar=new THREE.Shape(); ar.moveTo(-2.62,2.0); ar.lineTo(2.62,2.0); ar.lineTo(2.62,2.15); ar.absellipse(0,2.15,2.62,1.05,0,Math.PI,false); ar.lineTo(-2.62,2.0);
+  const back=new THREE.Mesh(new THREE.ShapeGeometry(ar,32),M(C.paleBlue)); back.rotation.y=Math.PI/2; back.position.set(-9.52,0,9.8); scene.add(back);
+  const trim=new THREE.Mesh(new THREE.TorusGeometry(1,0.05,6,40,Math.PI),M('#c9a24e',{metalness:0.5,roughness:0.4})); trim.scale.set(2.62,1.05,1); trim.rotation.y=Math.PI/2; trim.position.set(-9.04,2.15,9.8); scene.add(trim); }
 shiftNew(_lb0,-10,0); shiftBooks(_lbb,-10,0);   // 西侧图书角（v15 西移）保留
 plant(-10.4,12.3,1);
 // 原来的图书角：恢复到 v15 之前的位置（第四排工位 x -8、-4.8 所在处）
