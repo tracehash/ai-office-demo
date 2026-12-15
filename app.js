@@ -637,12 +637,37 @@ const _rc0=scene.children.length;
 boxM(4.6,1.05,1.0,MAT.amberGlass,15.6,0.53,5.4);         // 琥珀色玻璃前台
 boxM(4.8,0.08,1.15,MAT.walnut,15.6,1.09,5.4);
 box(4.4,0.1,0.8,C.walnutDark,15.6,0.75,4.2);             // 台内工作面
-{ // 前台台面简单布置：签到平板、黄铜小台灯、白瓷小花瓶（不挡视线、不拥挤）
+{ // 前台台面：两台略大的签到平板（斜立在支架上，屏幕朝向客人一侧）+ 日本盆栽 + 黄铜小台灯
   const ty=1.17, tz=5.55;
-  box(0.42,0.02,0.28,'#1a1a1a',14.7,ty,tz); box(0.38,0.015,0.24,'#9ec6e8',14.7,ty+0.02,tz);   // 签到平板
-  cyl(0.03,0.03,0.28,'#c9a24e',16.35,ty+0.14,tz-0.05,scene,8); cyl(0.08,0.08,0.02,'#c9a24e',16.35,ty+0.01,tz-0.05,scene,10);
-  const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.14,0.12,12,1,true),glowMat('#ffd9a0',0.45,2.0)); sh.material.side=THREE.DoubleSide; sh.position.set(16.35,ty+0.36,tz-0.05); scene.add(sh);
-  cyl(0.05,0.04,0.14,'#f1ebe0',15.9,ty+0.07,tz,scene,10); for(const [dx,dz] of [[0,0],[0.04,0.02],[-0.03,0.03]]){ const f=new THREE.Mesh(new THREE.SphereGeometry(0.04,6,5),M('#c45a6a')); f.position.set(15.9+dx,ty+0.22,tz+dz); scene.add(f); } }
+  function pad(px){ const g=new THREE.Group(); g.position.set(px,ty,tz); scene.add(g);
+    box(0.6,0.02,0.2,'#3a3a3a',0,0.01,-0.12,g);                                  // 支架底座
+    box(0.06,0.22,0.03,'#3a3a3a',0,0.11,-0.14,g);                               // 支架立柱
+    const t=new THREE.Group(); t.position.set(0,0.24,0); t.rotation.x=0.42; g.add(t);   // 微向后倾，屏幕朝 +z 客人侧
+    box(0.56,0.38,0.025,'#1a1a1a',0,0,0,t); box(0.51,0.33,0.006,'#9ec6e8',0,0,0.015,t); }
+  pad(14.9); pad(16.1);
+  cyl(0.03,0.03,0.28,'#c9a24e',13.65,ty+0.14,tz-0.05,scene,8); cyl(0.08,0.08,0.02,'#c9a24e',13.65,ty+0.01,tz-0.05,scene,10);
+  const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.14,0.12,12,1,true),glowMat('#ffd9a0',0.45,2.0)); sh.material.side=THREE.DoubleSide; sh.position.set(13.65,ty+0.36,tz-0.05); scene.add(sh);
+  { // 日本盆栽：浅陶盆 + 松树造型
+    const bx=17.2, bz=tz; boxM(0.52,0.08,0.3,M('#3b4a52',{roughness:0.6}),bx,ty+0.05,bz); box(0.46,0.02,0.24,'#5a4632',bx,ty+0.1,bz);
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.045,0.34,6),M('#5a3a22')); trunk.position.set(bx-0.03,ty+0.27,bz); trunk.rotation.z=0.25; scene.add(trunk);
+    const br=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.025,0.2,6),M('#5a3a22')); br.position.set(bx+0.12,ty+0.36,bz); br.rotation.z=-0.9; scene.add(br);
+    for(const [dx,dy,sx,sy] of [[-0.12,0.46,0.2,0.07],[0.2,0.42,0.15,0.06],[0.04,0.36,0.13,0.05]]){ const f=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),M('#3f6b3a',{flatShading:true})); f.scale.set(sx,sy,sx*0.8); f.position.set(bx+dx,ty+dy,bz); f.castShadow=true; scene.add(f); } }
+}
+{ // 前台后方：两把办公椅 + 两位静态接待员（装饰，不计入 bots、不参与状态与路径）
+  function receptionist(cx,suit,hair){ const cz=4.25;
+    chair(scene,cx,cz,0,'#3a3a3a',0.5);
+    box(0.4,0.1,0.36,suit,cx,0.58,cz-0.02);                                     // 裙
+    box(0.42,0.52,0.26,suit,cx,0.9,cz-0.03);                                    // 西装外套
+    box(0.14,0.34,0.02,'#f4f1ea',cx,0.94,cz+0.105);                             // 白色衬衫
+    box(0.05,0.1,0.02,'#8a2a3a',cx,0.98,cz+0.115);                              // 小领结/围巾点缀
+    for(const sx of [-1,1]) box(0.1,0.42,0.1,suit,cx+sx*0.26,0.86,cz+0.02);    // 手臂
+    cyl(0.05,0.05,0.08,'#f1d3bd',cx,1.2,cz-0.03,scene,8);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(0.17,14,12),M('#f3d8c4',{roughness:0.7})); head.position.set(cx,1.4,cz-0.03); head.castShadow=true; scene.add(head);
+    const h=new THREE.Mesh(new THREE.SphereGeometry(0.185,14,12,0,Math.PI*2,0,Math.PI*0.42),M(hair,{roughness:0.5})); h.position.set(cx,1.42,cz-0.06); h.rotation.x=-0.35; scene.add(h);   // 整齐黑发
+    const bun=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6),M(hair,{roughness:0.5})); bun.position.set(cx,1.42,cz-0.21); scene.add(bun);
+    for(const sx of [-1,1]){ const e=new THREE.Mesh(new THREE.SphereGeometry(0.018,6,5),M('#2a1f1a')); e.position.set(cx+sx*0.06,1.41,cz+0.13); scene.add(e); } }
+  receptionist(14.6,'#26324f','#1d1714'); receptionist(16.6,'#4a4d55','#241b17');
+}
 // 双面茶水岛台（与原等候座位对调，移到西侧）：两侧均可使用；两台同款咖啡机 + 两台同款嵌入式冰箱，交叉对角摆放
 { const ix=12.8, iz=9.9, IL=3.2, IW=1.2;
   boxM(IW-0.1,0.95,IL,MAT.walnut,ix,0.48,iz);
