@@ -637,6 +637,12 @@ const _rc0=scene.children.length;
 boxM(4.6,1.05,1.0,MAT.amberGlass,15.6,0.53,5.4);         // 琥珀色玻璃前台
 boxM(4.8,0.08,1.15,MAT.walnut,15.6,1.09,5.4);
 box(4.4,0.1,0.8,C.walnutDark,15.6,0.75,4.2);             // 台内工作面
+{ // 前台台面简单布置：签到平板、黄铜小台灯、白瓷小花瓶（不挡视线、不拥挤）
+  const ty=1.17, tz=5.55;
+  box(0.42,0.02,0.28,'#1a1a1a',14.7,ty,tz); box(0.38,0.015,0.24,'#9ec6e8',14.7,ty+0.02,tz);   // 签到平板
+  cyl(0.03,0.03,0.28,'#c9a24e',16.35,ty+0.14,tz-0.05,scene,8); cyl(0.08,0.08,0.02,'#c9a24e',16.35,ty+0.01,tz-0.05,scene,10);
+  const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.14,0.12,12,1,true),glowMat('#ffd9a0',0.45,2.0)); sh.material.side=THREE.DoubleSide; sh.position.set(16.35,ty+0.36,tz-0.05); scene.add(sh);
+  cyl(0.05,0.04,0.14,'#f1ebe0',15.9,ty+0.07,tz,scene,10); for(const [dx,dz] of [[0,0],[0.04,0.02],[-0.03,0.03]]){ const f=new THREE.Mesh(new THREE.SphereGeometry(0.04,6,5),M('#c45a6a')); f.position.set(15.9+dx,ty+0.22,tz+dz); scene.add(f); } }
 // 双面茶水岛台（与原等候座位对调，移到西侧）：两侧均可使用；两台同款咖啡机 + 两台同款嵌入式冰箱，交叉对角摆放
 { const ix=12.8, iz=9.9, IL=3.2, IW=1.2;
   boxM(IW-0.1,0.95,IL,MAT.walnut,ix,0.48,iz);
@@ -649,7 +655,7 @@ box(4.4,0.1,0.8,C.walnutDark,15.6,0.75,4.2);             // 台内工作面
 // 等候座位（两把焦糖单椅 + 大理石小几）移到东侧原茶水台位置，朝西
 loungeChair(19.0,9.2,-Math.PI/2,C.caramel); loungeChair(19.0,10.8,-Math.PI/2,C.caramel);
 boxM(0.6,0.55,0.6,MAT.nero,19.0,0.28,10.0);
-plant(12,12.2,1.2); plant(19.3,12.4,1);
+plant(19.3,12.4,1);   // 茶水岛西侧绿植已移走，只保留东侧等候区旁一盆
 shiftNew(_rc0,0,-6.4);   // 前台靠近会议室南墙（整体北移 6.4）
 { // 前台 · 茶水间区域扩大：地面铺一块浅色区域地毯，从前台 logo 墙一直延伸到南侧洽谈角
   const rz=new THREE.Mesh(new THREE.BoxGeometry(8.6,0.02,15.6),M('#e3d8c4')); rz.position.set(15.6,0.065,4.0); rz.receiveShadow=true; scene.add(rz);
