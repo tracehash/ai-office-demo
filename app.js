@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { buildReceptionist } from './assets/dress.js?v=28';
 
 // ---------- 数据（优先读取 bots.json，失败时使用内置名单） ----------
 const FALLBACK = {
@@ -653,7 +654,7 @@ const signTex=new THREE.CanvasTexture(signCanvas); signTex.colorSpace=THREE.SRGB
 const sign=new THREE.Mesh(new THREE.PlaneGeometry(4,1.25),new THREE.MeshBasicMaterial({map:signTex,transparent:true,toneMapped:false}));
 sign.position.set(15.5,1.95,-3.63); scene.add(sign);
 const _rc0=scene.children.length;
-boxM(4.6,1.05,1.0,MAT.amberGlass,15.6,0.53,5.4);         // 琥珀色玻璃前台
+boxM(4.6,1.05,1.0,new THREE.MeshStandardMaterial({color:'#e0902f', emissive:'#c0661a', emissiveIntensity:0.25, transparent:true, opacity:0.97, roughness:0.62}),15.6,0.53,5.4);   // 磨砂琥珀玻璃（几乎不透光，遮住桌后小腿）         // 琥珀色玻璃前台
 boxM(4.8,0.08,1.15,MAT.walnut,15.6,1.09,5.4);
 box(4.4,0.1,0.8,C.walnutDark,15.6,0.75,4.2);             // 台内工作面
 { // 前台台面：两台略大的签到平板（斜立在支架上，屏幕朝向客人一侧）+ 日本盆栽 + 黄铜小台灯
@@ -705,19 +706,13 @@ box(4.4,0.1,0.8,C.walnutDark,15.6,0.75,4.2);             // 台内工作面
     else { const bob=new THREE.Mesh(new THREE.SphereGeometry(0.185,20,16,0,Math.PI*2,0,Math.PI*0.62),hm); bob.scale.set(1.0,1.15,1.0); bob.position.set(cx,1.45,cz-0.06); scene.add(bob);
       const cap2=new THREE.Mesh(new THREE.SphereGeometry(0.18,20,16,0,Math.PI*2,0,Math.PI*0.44),hm); cap2.scale.set(0.96,1.1,0.98); cap2.position.set(cx,1.47,cz-0.035); cap2.rotation.x=-0.32; scene.add(cap2); }
   }
-  // 接待员：VRoid Project「AvatarSample_D」（CC0 / 允许再分发与修改，无需署名）——加长发、坐姿；加载失败时回退到程序化小人
+  // 接待员：VRoid Project「AvatarSample_D」（CC0 / 允许再分发与修改，无需署名）——ANA 风制服 + 低位盘发 + 肉色连裤袜、坐姿；加载失败时回退到程序化小人
   let recepPromise=null;
   function receptionist(cx,suit,hair,style){ const cz=4.25;
-    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb');
+    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=28');
     chair(scene,cx,cz,0,'#3a3a3a',0.5);   // 办公椅同步创建（随前台区整体北移 6.4）
     recepPromise.then(gltf=>{
-      const m=SkeletonUtils.clone(gltf.scene); const SC=1.3;
-      m.traverse(o=>{ if(o.isMesh){ o.frustumCulled=false; o.castShadow=true; o.receiveShadow=false; if(o.material){ o.material=o.material.clone(); o.material.metalness=0; o.material.roughness=0.85; o.material.envMapIntensity=0;
-          const nm=o.material.name||''; if(style===1 && /Hair/.test(nm)) o.material.color.setRGB(0.32,0.18,0.11); if(/Accessory/.test(nm)) o.material.color.setRGB(style===1?0.35:0.6,style===1?0.5:0.15,style===1?0.8:0.3); } } });
-      const rot=(n,x,y,z)=>{ const b=m.getObjectByName(n); if(!b) return; b.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z))); };
-      rot('J_Bip_L_UpperArm',0,0,1.25); rot('J_Bip_R_UpperArm',0,0,-1.25); rot('J_Bip_L_LowerArm',0,-1.25,0); rot('J_Bip_R_LowerArm',0,1.25,0);
-      rot('J_Bip_L_UpperLeg',1.5,0,0); rot('J_Bip_R_UpperLeg',1.5,0,0); rot('J_Bip_L_LowerLeg',-1.5,0,0); rot('J_Bip_R_LowerLeg',-1.5,0,0);
-      rot('J_Bip_C_Head',-0.05,0,0);
+      const SC=1.3; const m=buildReceptionist(THREE,SkeletonUtils,gltf.scene,style);   // 换装/盘发/坐姿见 assets/dress.js
       const g=new THREE.Group(); g.position.set(cx,0.66-0.91*SC,cz-0.08-6.4); g.rotation.y=Math.PI; g.scale.setScalar(SC); g.add(m); scene.add(g);   // 异步加载，需自行加上前台区整体北移量 6.4
     }).catch(()=>{ receptionistProc(cx,suit,hair,style); });
   }
