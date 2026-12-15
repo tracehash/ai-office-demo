@@ -3,9 +3,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { buildReceptionist } from './assets/dress.js?v=31';
+import { buildReceptionist } from './assets/dress.js?v=32';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makePeopleKit, PEOPLE } from './assets/people.js?v=31';
+import { makePeopleKit, PEOPLE } from './assets/people.js?v=32';
 
 // ---------- 数据（优先读取 bots.json，失败时使用内置名单） ----------
 const FALLBACK = {
@@ -284,7 +284,7 @@ glassWall(0.1,7.3,11,-9.35); glassWall(0.1,0.5,11,-4.25); glassWall(9,0.1,15.5,-
 
 roomLabel('总监室 · V办',-15.5,0.2,-4.35); roomLabel('会议室',15.5,1.2,-8.5); roomLabel('开放工位区',0,0.2,-0.6);
 roomLabel('休息区',-15.5,0.2,-1.7); roomLabel('前台 · 茶水间',15.5,0.2,2.5);
-roomLabel('图书角',-13.2,0.2,12.5); roomLabel('专注舱',7,2.4,8.0);
+roomLabel('图书角',-13.2,0.2,12.5); roomLabel('专注舱',5.3,2.4,8.0);
 
 // ---------- 家具 ----------
 const screens = [];
@@ -600,6 +600,7 @@ for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]) loungeChair(-5.8+Math.sin(a)*1
   for(const sz of [-1,1]) for(const sx of [-1,1]) box(0.06,0.08,0.06,'#3b2416',bx+sx*0.24,0.04,bz+sz*(L/2-0.12));
   const cush=new THREE.Mesh(new THREE.BoxGeometry(0.66,0.16,L+0.04),M('#e3d3b4',{roughness:1})); cush.position.set(bx,0.38,bz); cush.castShadow=true; cush.receiveShadow=true; scene.add(cush);
   for(const dz of [-0.95,0.95]){ const p=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.4,0.46),M('#c9b48c',{roughness:1})); p.position.set(bx+0.24,0.64,bz+dz); p.rotation.z=0.18; p.castShadow=true; scene.add(p); } }
+const _rdx0=scene.children.length, _rdxb=bookList.length;
 // 阅读角（原禅意庭院位置）：矮书柜、焦糖皮扶手椅、大理石边几、黄铜落地灯、奶油色地毯
 box(4.4,0.035,4.0,'#e6dccb',0.8,0.075,10.7);
 { const pb=M(C.paleBlue); boxM(4.4,1.18,0.05,pb,0.8,0.59,8.15); for(const x of [-1.4,3.0]) boxM(0.05,1.18,0.45,pb,x,0.59,8.35); for(const y of [0.03,0.6,1.17]) box(4.4,0.04,0.45,'#93b2c6',0.8,y,8.35); }
@@ -610,9 +611,10 @@ boxM(0.6,0.5,0.6,MAT.nero,0.85,0.25,11.6);
 cyl(0.1,0.08,0.2,'#e9e3d6',0.85,0.6,11.6,scene,10);
 { const brass=M('#b58a3c',{metalness:0.6,roughness:0.35}); const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.7,6),brass); pole.position.set(2.8,0.85,12.2); scene.add(pole);
   const shade=new THREE.Mesh(new THREE.ConeGeometry(0.28,0.3,14,1,true),glowMat('#ffcf8a',0.5,2.4)); shade.position.set(2.8,1.75,12.2); scene.add(shade); cyl(0.2,0.2,0.04,'#b58a3c',2.8,0.02,12.2,scene,12); }
+shiftNew(_rdx0,-3.3,0); shiftBooks(_rdxb,-3.3,0);   // v32：为西侧新增的第 3 个专注舱让位，阅读角整体西移 3.3
 const _pd0=scene.children.length;
 // 专注舱：暖木墙 + 玻璃门
-for(const bx of [5.3,8.6]){
+for(const bx of [2.0,5.3,8.6]){
   boxM(0.12,2.4,4.6,MAT.walnut,bx-1.55,1.2,10.3);            // 侧墙
   boxM(3.1,2.4,0.06,MAT.glass,bx,1.2,12.6,scene,false); box(3.12,0.06,0.08,C.metal,bx,2.4,12.6);
   box(3.2,0.12,0.14,C.walnutDark,bx,2.45,8.0); box(0.14,0.12,4.7,C.walnutDark,bx-1.55,2.45,10.3);
@@ -623,7 +625,7 @@ for(const bx of [5.3,8.6]){
 // 专注舱整体旋转 180°（以舱中心 z=10.3 镜像）：玻璃门朝北、对着开放工位区，后墙在南侧
 for(const c of scene.children.slice(_pd0)){ c.position.z=20.6-c.position.z; }
 boxM(0.12,2.4,4.6,MAT.walnut,10.15,1.2,10.3);
-for(const bx of [5.3,8.6]){
+for(const bx of [2.0,5.3,8.6]){
   const back=new THREE.Mesh(new THREE.PlaneGeometry(3.1,2.4),MAT.walnut); back.rotation.y=Math.PI; back.position.set(bx,1.2,12.55); scene.add(back);   // 单面后墙：朝舱内可见，从南侧相机看不遮挡
   box(0.05,2.4,0.05,C.metal,bx-1.55,1.2,8.0); box(0.05,2.4,0.05,C.metal,bx+1.55,1.2,8.0); box(0.05,2.4,0.05,C.metal,bx,1.2,8.0);
   for(const dx of [-0.18,0.18]) box(0.03,0.55,0.04,'#c9a24e',bx+dx,1.1,7.94);   // 门把手（黄铜）
@@ -634,7 +636,7 @@ for(const bx of [5.3,8.6]){
     const t=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hour12:false});
     c.fillStyle='#ffb454'; c.font='bold 84px "DejaVu Sans Mono",monospace'; c.textAlign='center'; c.textBaseline='middle'; c.shadowColor='rgba(255,170,80,0.8)'; c.shadowBlur=14; c.fillText(t,128,68); c.shadowBlur=0;
     for(const tx of clockTexs) tx.needsUpdate=true; }
-  for(const wx of [3.75+0.065,7.05+0.065]){
+  for(const wx of [0.45+0.065,3.75+0.065,7.05+0.065]){
     // 白板：沿 z 方向，靠北侧
     const bz=9.55; boxM(0.04,1.05,1.7,MAT.walnut,wx+0.02,1.55,bz); const wb=new THREE.Mesh(new THREE.PlaneGeometry(1.62,0.97),M('#f7f6f2',{roughness:0.35})); wb.rotation.y=Math.PI/2; wb.position.set(wx+0.045,1.55,bz); scene.add(wb);
     boxM(0.09,0.03,1.5,MAT.walnutDark,wx+0.06,0.99,bz); for(const [dz,col] of [[-0.3,'#2b5fb3'],[0,'#c0392b'],[0.3,'#222']]) box(0.025,0.02,0.16,col,wx+0.07,1.02,bz+dz);
@@ -672,7 +674,7 @@ const signCanvas=document.createElement('canvas'); signCanvas.width=1280; signCa
 const signTex=new THREE.CanvasTexture(signCanvas); signTex.colorSpace=THREE.SRGBColorSpace; signTex.anisotropy=8;
 const sign=new THREE.Mesh(new THREE.PlaneGeometry(5.2,1.625),new THREE.MeshBasicMaterial({map:signTex,transparent:true,toneMapped:false}));
 sign.position.set(15.5,1.95,-3.63); scene.add(sign);
-const _rc0=scene.children.length;
+const _rdc0=scene.children.length;
 boxM(4.6,1.05,1.0,new THREE.MeshStandardMaterial({color:'#e0902f', emissive:'#c0661a', emissiveIntensity:0.25, transparent:true, opacity:0.97, roughness:0.62}),15.6,0.53,5.4);   // 磨砂琥珀玻璃（几乎不透光，遮住桌后小腿）         // 琥珀色玻璃前台
 boxM(4.8,0.08,1.15,MAT.walnut,15.6,1.09,5.4);
 { // 前台台面：两台略大的签到平板（斜立在支架上，屏幕朝向客人一侧）+ 日本盆栽 + 黄铜小台灯
@@ -727,7 +729,7 @@ boxM(4.8,0.08,1.15,MAT.walnut,15.6,1.09,5.4);
   // 接待员：VRoid Project「AvatarSample_D」（CC0 / 允许再分发与修改，无需署名）——ANA 风制服 + 低位盘发 + 肉色连裤袜、坐姿；加载失败时回退到程序化小人
   let recepPromise=null;
   function receptionist(cx,suit,hair,style){ const cz=4.25;
-    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=31');
+    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=32');
     chair(scene,cx,cz,0,'#3a3a3a',0.5);   // 办公椅同步创建（随前台区整体北移 6.4）
     recepPromise.then(gltf=>{
       const SC=1.3; const m=buildReceptionist(THREE,SkeletonUtils,gltf.scene,style);   // 换装/盘发/坐姿见 assets/dress.js
@@ -772,7 +774,7 @@ boxM(4.8,0.08,1.15,MAT.walnut,15.6,1.09,5.4);
 loungeChair(19.0,9.2,-Math.PI/2,C.caramel); loungeChair(19.0,10.8,-Math.PI/2,C.caramel);
 boxM(0.6,0.55,0.6,MAT.nero,19.0,0.28,10.0);
 plant(19.3,12.4,1);   // 茶水岛西侧绿植已移走，只保留东侧等候区旁一盆
-shiftNew(_rc0,0,-6.4);   // 前台靠近会议室南墙（整体北移 6.4）
+shiftNew(_rdc0,0,-6.4);   // 前台靠近会议室南墙（整体北移 6.4）
 { // 前台 · 茶水间区域扩大：地面铺一块浅色区域地毯，从前台 logo 墙一直延伸到南侧洽谈角
   const rz=new THREE.Mesh(new THREE.BoxGeometry(8.6,0.02,15.6),M('#e3d8c4')); rz.position.set(15.6,0.065,4.0); rz.receiveShadow=true; scene.add(rz);
   const rb=new THREE.Mesh(new THREE.BoxGeometry(8.9,0.015,15.9),M('#cdbfa6')); rb.position.set(15.6,0.06,4.0); rb.receiveShadow=true; scene.add(rb); }
@@ -931,7 +933,7 @@ const LOUNGE_LEGEND='休息区常驻：健康专家、时尚穿搭（生活助�
 const DEFAULT_RULES={
   directorOffice:{bot:'oakley',legend:DIR_LEGEND,when:'V办群聊（room 3b01c934…）的实时信号 → 总监室亮起；常驻成员不受状态影响'},
   meetingRoom:{status:'meeting',trigger:'groupChat',minParticipants:2,capacity:8,when:'同一个群聊 ≥2 人，或任务交接 → 会议室',legend:'交接任务自动进会议室（群聊 ≥2 人，最多 8 人，满员留工位）',liveLegend:'交接任务自动进会议室（约30分钟内，最多 8 人，溢出留工位）',liveWhen:'交接的 ts 在 asOf 前约 30 分钟内；只使用成员 id，不显示话题'},
-  focusPod:{status:'focus',trigger:'deepWork',minSeconds:30,capacity:2,overflow:'desk',when:'演示模式：连续深度工作超过 30 秒，满员留在工位',legend:'实时模式连续工作约3分钟进专注舱；开启勿扰立即进专注舱；演示模式仍为30秒',liveLegend:'实时模式连续工作约3分钟进专注舱；开启勿扰立即进专注舱；演示模式仍为30秒',liveWhen:'工作中且 continuousMin≥3 进专注舱；勿扰立即进入。舱满留工位仍显示勿扰。演示模式仍为30秒'},
+  focusPod:{status:'focus',trigger:'deepWork',minSeconds:30,capacity:3,overflow:'desk',when:'演示模式：连续深度工作超过 30 秒，满员留在工位',legend:'实时模式连续工作约3分钟进专注舱；开启勿扰立即进专注舱；演示模式仍为30秒',liveLegend:'实时模式连续工作约3分钟进专注舱；开启勿扰立即进专注舱；演示模式仍为30秒',liveWhen:'工作中且 continuousMin≥3 进专注舱；勿扰立即进入。舱满留工位仍显示勿扰。演示模式仍为30秒'},
   lounge:{status:['idle'],legend:LOUNGE_LEGEND},
   desk:{status:['working','thinking','browsing','help','done'],legend:'其他状态 → 自己的工位'} };
 function def_title(b){ return `${b.def.name}（${b.def.role}）· ${STATUS[b.status].label}`; }
@@ -958,7 +960,7 @@ function seatAisle(bot){ return bot.wing ? new THREE.Vector3(-9.9,0,-12.35) : ne
 // 会议室座位（站在椅子后方，面向长桌）与专注舱
 const MEET_SEATS=[[14.75,-9.9],[14.75,-5.7],[16.25,-9.9],[16.25,-5.7],[13.2,-9.9],[13.2,-5.7],[17.8,-9.9],[17.8,-5.7]];
 const meetTaken=new Set();
-const PODS=[[5.3,11.2],[8.6,11.2]]; const podTaken=new Set();   // 专注舱：门朝北（开放工位区），坐在舱内南侧的桌前
+const PODS=[[2.0,11.2],[5.3,11.2],[8.6,11.2]]; const podTaken=new Set();   // 专注舱：门朝北（开放工位区），坐在舱内南侧的桌前
 const EAST_X=10.6;   // 工位区与会议室/专注舱之间的走道
 const V=(x,z)=>new THREE.Vector3(x,0,z);
 function kindOf(bot){ return bot.place.replace('walking-',''); }
@@ -1348,7 +1350,7 @@ function animate(){
   buildList();
   const init=['working','working','thinking','browsing','working','thinking','working','browsing','help','working','done','thinking'];
   bots.forEach((b,i)=>setStatus(b, (b.def.dispatcher||b.office)?'working':(i%6===5?'idle':init[i%init.length]), pick(b.def.tasks)));
-  // 演示数据：学习群在会议室群聊 + 专注舱 2 位（第 3 位因舱满留在工位）
+  // 演示数据：学习群在会议室群聊 + 专注舱（v32 起 3 个舱）
   const byId=id=>bots.find(b=>b.def.id===id);
   for(const c of (DATA.demo?.groupChats||[])){ const g=(DATA.groups||[]).find(x=>x.id===c.group); const mem=(c.members||g?.members||[]).map(byId).filter(b=>b&&!b.office); if(g) startMeeting(g,c.topic,mem); }
   for(const f of (DATA.demo?.focus||[])){ const b=byId(f.id); if(!b||b.meeting||b.office) continue;
