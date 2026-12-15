@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { buildReceptionist } from './assets/dress.js?v=28';
+import { buildReceptionist } from './assets/dress.js?v=29';
 
 // ---------- 数据（优先读取 bots.json，失败时使用内置名单） ----------
 const FALLBACK = {
@@ -656,7 +656,6 @@ sign.position.set(15.5,1.95,-3.63); scene.add(sign);
 const _rc0=scene.children.length;
 boxM(4.6,1.05,1.0,new THREE.MeshStandardMaterial({color:'#e0902f', emissive:'#c0661a', emissiveIntensity:0.25, transparent:true, opacity:0.97, roughness:0.62}),15.6,0.53,5.4);   // 磨砂琥珀玻璃（几乎不透光，遮住桌后小腿）         // 琥珀色玻璃前台
 boxM(4.8,0.08,1.15,MAT.walnut,15.6,1.09,5.4);
-box(4.4,0.1,0.8,C.walnutDark,15.6,0.75,4.2);             // 台内工作面
 { // 前台台面：两台略大的签到平板（斜立在支架上，屏幕朝向客人一侧）+ 日本盆栽 + 黄铜小台灯
   const ty=1.17, tz=5.55;
   function pad(px){ const g=new THREE.Group(); g.position.set(px,ty,tz); scene.add(g);
@@ -709,7 +708,7 @@ box(4.4,0.1,0.8,C.walnutDark,15.6,0.75,4.2);             // 台内工作面
   // 接待员：VRoid Project「AvatarSample_D」（CC0 / 允许再分发与修改，无需署名）——ANA 风制服 + 低位盘发 + 肉色连裤袜、坐姿；加载失败时回退到程序化小人
   let recepPromise=null;
   function receptionist(cx,suit,hair,style){ const cz=4.25;
-    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=28');
+    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=29');
     chair(scene,cx,cz,0,'#3a3a3a',0.5);   // 办公椅同步创建（随前台区整体北移 6.4）
     recepPromise.then(gltf=>{
       const SC=1.3; const m=buildReceptionist(THREE,SkeletonUtils,gltf.scene,style);   // 换装/盘发/坐姿见 assets/dress.js
@@ -790,28 +789,46 @@ for(const [x,z] of [[-15.5,-8.5],[15.5,-8],[-15.5,2.0],[15.5,1.0],[0,-6],[0,2],[
 
 // ---------- 汇率屏（会议室大屏：美元兑人民币汇率） ----------
 const FX_REFRESH_MS = 15*60*1000;   // 每 15 分钟刷新
-let fxState={rate:null,time:null,srcDate:null,tried:false,stale:false};
+let fxState={rate:null,time:null,srcDate:null,tried:false,stale:false,prev:null,prevDate:null,prevSource:null};
 function fxNow(){ return new Date().toLocaleTimeString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit'}); }
+function fxToday(){ return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'}); }
+function fxDayShift(d,n){ const t=new Date(d+'T00:00:00Z'); t.setUTCDate(t.getUTCDate()+n); return t.toISOString().slice(0,10); }
+// 涨跌配色（中国习惯：红涨绿跌）；上涨=美元升值/人民币贬值
+const FX_UP='#ff4d4f', FX_DOWN='#22c55e', FX_FLAT='#e2e8f0';
+function fxTrend(){ if(!fxState.rate||!fxState.prev) return null; const d=fxState.rate-fxState.prev; const r4=Math.round(d*10000); return {d, pct:d/fxState.prev*100, dir: r4>0?1:(r4<0?-1:0)}; }
+function fxArrow(c,cx,cy,dir,col){
+  c.fillStyle=col; c.beginPath();
+  if(dir>0){ c.moveTo(cx,cy-46); c.lineTo(cx+40,cy+2); c.lineTo(cx+15,cy+2); c.lineTo(cx+15,cy+46); c.lineTo(cx-15,cy+46); c.lineTo(cx-15,cy+2); c.lineTo(cx-40,cy+2); }
+  else if(dir<0){ c.moveTo(cx,cy+46); c.lineTo(cx+40,cy-2); c.lineTo(cx+15,cy-2); c.lineTo(cx+15,cy-46); c.lineTo(cx-15,cy-46); c.lineTo(cx-15,cy-2); c.lineTo(cx-40,cy-2); }
+  else { c.rect(cx-38,cy-8,76,16); }
+  c.closePath(); c.fill();
+}
 function drawFX(){
   const c=btcCanvas.getContext('2d'); const W=1024,H=512;
   const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0b1730'); g.addColorStop(1,'#13294b'); c.fillStyle=g; c.fillRect(0,0,W,H);
   c.fillStyle='#16a34a'; c.beginPath(); c.arc(110,110,56,0,Math.PI*2); c.fill();
   c.fillStyle='#fff'; c.font='bold 72px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('$',110,114);
   c.textAlign='left'; c.font='bold 54px "Noto Sans CJK SC",sans-serif'; c.fillText('美元 / 人民币 汇率',196,110);
+  const tr=fxTrend();
   if(fxState.rate){
-    const r=fxState.rate;
-    c.fillStyle='#4ade80'; c.font='bold 84px "Noto Sans CJK SC",sans-serif';
-    c.fillText('1 美元 = '+r.toFixed(4)+' 人民币',70,275);
-    c.fillStyle='#e2e8f0'; c.font='48px "Noto Sans CJK SC",sans-serif';
-    c.fillText('1 人民币 ≈ '+(1/r).toFixed(4)+' 美元',70,355);
-    c.fillStyle='#94a3b8'; c.font='24px "Noto Sans CJK SC",sans-serif';
-    c.fillText('更新于 '+fxState.time.slice(0,5)+(fxState.srcDate?'（数据日期 '+fxState.srcDate+'）':'')+' · 来源 '+fxState.source+(fxState.stale?' · 暂用上次数据':''),70,440);
+    const r=fxState.rate; const col=tr? (tr.dir>0?FX_UP:tr.dir<0?FX_DOWN:FX_FLAT) : '#e2e8f0';
+    let tx=70; if(tr){ fxArrow(c,108,262,tr.dir,col); tx=170; }
+    c.fillStyle=col; c.font='bold 70px "Noto Sans CJK SC",sans-serif';
+    c.fillText('1 美元 = '+r.toFixed(4)+' 人民币',tx,275);
+    c.font='42px "Noto Sans CJK SC",sans-serif';
+    if(tr){ const sg=tr.d>0?'+':(tr.d<0?'−':''); c.fillText('较昨收 '+(tr.dir>0?'▲ ':tr.dir<0?'▼ ':'— ')+sg+Math.abs(tr.d).toFixed(4)+'（'+sg+Math.abs(tr.pct).toFixed(2)+'%）',tx,340); }
+    else { c.fillStyle='#94a3b8'; c.fillText('昨收数据获取中…',tx,340); }
+    c.fillStyle='#e2e8f0'; c.font='38px "Noto Sans CJK SC",sans-serif';
+    c.fillText('1 人民币 ≈ '+(1/r).toFixed(4)+' 美元',70,404);
+    c.fillStyle='#94a3b8'; c.font='22px "Noto Sans CJK SC",sans-serif';
+    c.fillText('更新于 '+fxState.time.slice(0,5)+(fxState.srcDate?'（数据日期 '+fxState.srcDate+'）':'')+' · 来源 '+fxState.source+(fxState.stale?' · 暂用上次数据':''),70,456);
+    if(fxState.prev) c.fillText('昨收 '+fxState.prev.toFixed(4)+'（'+fxState.prevDate+'，'+fxState.prevSource+'）· 红涨绿跌',70,486);
   } else {
     c.fillStyle='#cbd5e1'; c.font='bold 96px "Noto Sans CJK SC",sans-serif'; c.fillText(fxState.tried?'汇率暂不可用':'汇率加载中…',70,290);
     c.fillStyle='#94a3b8'; c.font='36px "Noto Sans CJK SC",sans-serif'; c.fillText('稍后自动重试 · 每 15 分钟刷新',70,430);
   }
   btcTex.needsUpdate=true;
-  if(roomEls['会议室']) roomEls['会议室'].textContent = fxState.rate ? '会议室 · 1美元='+fxState.rate.toFixed(4)+'人民币' : (fxState.tried ? '会议室 · 汇率暂不可用' : '会议室');
+  if(roomEls['会议室']) roomEls['会议室'].textContent = fxState.rate ? '会议室 · 1美元='+fxState.rate.toFixed(4)+'人民币'+(tr&&tr.dir>0?' ▲':tr&&tr.dir<0?' ▼':'') : (fxState.tried ? '会议室 · 汇率暂不可用' : '会议室');
   roomList.forEach(r=>r.w=0);   // 文本变化后重新测量宽度
 }
 async function fxGet(url){
@@ -819,8 +836,21 @@ async function fxGet(url){
   try{ const r=await fetch(url,{signal:ctl.signal,cache:'no-store'}); if(!r.ok) throw 0; return await r.json(); }
   finally{ clearTimeout(t); }
 }
+// 昨收：Frankfurter 历史序列（取今天之前最近一个交易日）→ 备用 currency-api 按日期快照；结果缓存 6 小时，失败时用旧缓存
+async function fetchPrev(){
+  const today=fxToday();
+  try{ const c=JSON.parse(localStorage.getItem('fxPrev')||'null'); if(c && c.today===today && Date.now()-c.at<6*3600e3) return c; }catch(e){}
+  let out=null;
+  try{ const j=await fxGet('https://api.frankfurter.dev/v1/'+fxDayShift(today,-12)+'..'+today+'?base=USD&symbols=CNY');
+    const ds=Object.keys(j.rates||{}).filter(d=>d<today).sort(); if(ds.length){ const d=ds[ds.length-1]; const v=Number(j.rates[d].CNY); if(isFinite(v)&&v>0) out={rate:v,date:d,source:'Frankfurter'}; } }catch(e){}
+  if(!out){ for(let k=1;k<=4&&!out;k++){ const d=fxDayShift(today,-k); try{ const j=await fxGet('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@'+d+'/v1/currencies/usd.json'); const v=Number(j&&j.usd&&j.usd.cny); if(isFinite(v)&&v>0) out={rate:v,date:d,source:'currency-api'}; }catch(e){} } }
+  if(out){ out.today=today; out.at=Date.now(); try{ localStorage.setItem('fxPrev',JSON.stringify(out)); }catch(e){} return out; }
+  try{ const c=JSON.parse(localStorage.getItem('fxPrev')||'null'); if(c && c.today>=fxDayShift(today,-3)) return c; }catch(e){}
+  return null;
+}
 async function fetchFX(){
   let rate=null, srcDate=null, source=null;
+  const prevP=fetchPrev().catch(()=>null);
   try{
     const j=await fxGet('https://open.er-api.com/v6/latest/USD');
     const v=Number(j?.rates?.CNY); if(j?.result!=='success' || !isFinite(v) || v<=0) throw 0;
@@ -833,9 +863,10 @@ async function fetchFX(){
       rate=v; source='Frankfurter（欧洲央行）'; srcDate=j.date||null;
     }catch(e2){}
   }
-  if(rate){ fxState={rate,time:fxNow(),srcDate,source,tried:true,stale:false}; }
-  else if(fxState.rate){ fxState={...fxState,tried:true,stale:true}; }   // 保留上次成功的汇率
-  else { fxState={...fxState,tried:true}; }
+  const pv=await prevP; const pf=pv?{prev:pv.rate,prevDate:pv.date,prevSource:pv.source}:{prev:fxState.prev||null,prevDate:fxState.prevDate||null,prevSource:fxState.prevSource||null};
+  if(rate){ fxState={rate,time:fxNow(),srcDate,source,tried:true,stale:false,...pf}; }
+  else if(fxState.rate){ fxState={...fxState,tried:true,stale:true,...pf}; }   // 保留上次成功的汇率
+  else { fxState={...fxState,tried:true,...pf}; }
   drawFX();
 }
 drawFX(); fetchFX(); setInterval(fetchFX,FX_REFRESH_MS);

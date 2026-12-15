@@ -7,7 +7,7 @@ export function buildReceptionist(THREE, SkeletonUtils, scene, style){
   const jacketSleeve = style===1 ? '#b4cce6' : '#c9ccd2';
   m.traverse(o=>{ if(o.isMesh){ o.frustumCulled=false; o.castShadow=true; o.receiveShadow=false; if(o.material){ o.material=o.material.clone(); const mt=o.material; mt.metalness=0; mt.roughness=0.85; mt.envMapIntensity=0;
       const nm=mt.name||'';
-      if(/Tops/.test(nm)) mt.color.copy(JACKET);
+      if(/Blazer/.test(nm)){ mt.color.copy(JACKET); mt.roughness=0.78; }
       if(/Pantyhose/.test(nm)){ mt.color.setRGB(0.86,0.62,0.50); mt.roughness=0.42; }
       if(/Shoes/.test(nm)) mt.roughness=0.35;
       if(/FaceBrow/.test(nm)) mt.color.set(style===1?'#3a2418':'#16120f');
@@ -22,21 +22,22 @@ export function buildReceptionist(THREE, SkeletonUtils, scene, style){
   // —— 头发：光滑后梳 + 偏分 + 颈后低位发髻 ——
   const sc=document.createElement('canvas'); sc.width=256; sc.height=8; { const c=sc.getContext('2d'); for(let x=0;x<256;x++){ const v=185+Math.floor(Math.random()*70); c.fillStyle='rgb('+v+','+v+','+v+')'; c.fillRect(x,0,1,8); } }
   const strand=new THREE.CanvasTexture(sc); strand.wrapS=strand.wrapT=THREE.RepeatWrapping; strand.colorSpace=THREE.SRGBColorSpace;
-  const hairMat=new THREE.MeshPhysicalMaterial({map:strand,bumpMap:strand,bumpScale:0.6,color:HAIR,roughness:0.55,metalness:0,clearcoat:0.08,clearcoatRoughness:0.6,side:THREE.DoubleSide});
+  const hairMat=new THREE.MeshPhysicalMaterial({map:strand,bumpMap:strand,bumpScale:0.6,color:HAIR,roughness:0.55,metalness:0,clearcoat:0.08,clearcoatRoughness:0.6,side:THREE.DoubleSide,});
   const C=[0,1.480,0.004], RX=0.108, RY=0.128, RZF=0.118, RZB=0.128;
-  const lowTab=[[0,1.532],[0.7,1.526],[1.25,1.512],[1.55,1.490],[1.95,1.440],[2.5,1.405],[Math.PI,1.395]];
-  const lowY=a=>{ a=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI); if(a>Math.PI) a=2*Math.PI-a; for(let i=1;i<lowTab.length;i++){ if(a<=lowTab[i][0]){ const t=(a-lowTab[i-1][0])/(lowTab[i][0]-lowTab[i-1][0]); const s=t*t*(3-2*t); return lowTab[i-1][1]+(lowTab[i][1]-lowTab[i-1][1])*s; } } return lowTab[lowTab.length-1][1]; };
+  const lowTab=[[0,1.512],[0.7,1.510],[1.25,1.500],[1.55,1.480],[1.95,1.440],[2.5,1.405],[Math.PI,1.395]];
+  const lowY=a=>{ a=((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; const ap=a, aa=Math.abs(a); let y=lowTab[lowTab.length-1][1]; for(let i=1;i<lowTab.length;i++){ if(aa<=lowTab[i][0]){ const t=(aa-lowTab[i-1][0])/(lowTab[i][0]-lowTab[i-1][0]); const sm=t*t*(3-2*t); y=lowTab[i-1][1]+(lowTab[i][1]-lowTab[i-1][1])*sm; break; } }
+    return y+0.040*Math.exp(-Math.pow(ap-0.25,2)/(2*0.5*0.5)); };   // 弧形发际线：偏分侧略高，另一侧顺着额角柔和下落
   const NA=72, NV=22; const pts=[],idx=[];
-  const surf=(a,phi,lift)=>{ const ap=a>Math.PI?a-2*Math.PI:a; const puff=1+0.07*Math.exp(-Math.pow(ap/0.75,2))*Math.max(0,Math.sin(phi));  // 前额处微微隆起
+  const surf=(a,phi,lift)=>{  const ap=a>Math.PI?a-2*Math.PI:a; const puff=1+0.035*Math.exp(-Math.pow(ap/0.75,2))*Math.max(0,Math.sin(phi)); lift+=0.007*Math.exp(-Math.pow((phi-1.15)/0.32,2))*(Math.cos(a)>-0.2?0.35:1);  /* 头顶后侧微微蓬起 */  // 前额处微微隆起
     const cp=Math.cos(phi); const rx=(RX+lift)*puff, rz=((Math.cos(a)>0?RZF:RZB)+lift);
     return [rx*cp*Math.sin(a), C[1]+(RY+lift)*Math.sin(phi), C[2]-rz*cp*Math.cos(a)*(1+0.5*(puff-1))]; };
   for(let i=0;i<=NA;i++){ const a=i/NA*Math.PI*2; const yb=lowY(a); const sb=Math.max(-0.9,Math.min(0.97,(yb-C[1])/RY)); const pb=Math.asin(sb);
     for(let j=0;j<=NV;j++){ const t=j/NV; const phi=pb+(Math.PI/2-pb)*Math.pow(t,0.9); const p=surf(a,phi,0.0); pts.push(p[0]-HEAD[0],p[1]-HEAD[1],p[2]-HEAD[2]); } }
   for(let i=0;i<NA;i++)for(let j=0;j<NV;j++){ const a=i*(NV+1)+j,b=(i+1)*(NV+1)+j; idx.push(a,b,a+1, b,b+1,a+1); }
-  const hg=new THREE.BufferGeometry(); hg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3)); hg.setIndex(idx); { const uv=[]; for(let i=0;i<=NA;i++)for(let j=0;j<=NV;j++) uv.push(i/NA*14,j/NV); hg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); } hg.computeVertexNormals();
+  const hg=new THREE.BufferGeometry(); hg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3)); hg.setIndex(idx); { const col=[]; const fade=[0.15,0.65,0.95]; for(let i=0;i<=NA;i++)for(let j=0;j<=NV;j++){ const al=j<fade.length?fade[j]:1; col.push(1,1,1,al); } } { const uv=[]; for(let i=0;i<=NA;i++)for(let j=0;j<=NV;j++) uv.push(i/NA*14,j/NV); hg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); } hg.computeVertexNormals();
   const hair=new THREE.Mesh(hg,hairMat); hair.castShadow=true; hair.frustumCulled=false; bone('J_Bip_C_Head').add(hair);
   // 偏分线：从前额发际沿头皮向后，浅色细线
-  { const side=1; const cur=[]; for(let k=0;k<=14;k++){ const t=k/14; const a=side*(0.36*(1-t)); const phi=Math.asin(Math.max(-0.9,Math.min(0.97,(lowY(a)-C[1])/RY)))+(Math.PI/2-0.12-Math.asin((lowY(a)-C[1])/RY))*Math.pow(t,0.9); const p=surf(a,phi,0.0012); cur.push(new THREE.Vector3(p[0]-HEAD[0],p[1]-HEAD[1],p[2]-HEAD[2])); }
+  { const side=1; const cur=[]; for(let k=0;k<=14;k++){ const t=k/14; const a=side*(0.34*(1-t)+0.09*Math.sin(t*Math.PI)); const phi=Math.asin(Math.max(-0.9,Math.min(0.97,(lowY(a)-C[1])/RY)))+(Math.PI/2-0.12-Math.asin((lowY(a)-C[1])/RY))*Math.pow(t,0.9); const p=surf(a,phi,0.0012); cur.push(new THREE.Vector3(p[0]-HEAD[0],p[1]-HEAD[1],p[2]-HEAD[2])); }
     const part=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cur),24,0.0016,5),new THREE.MeshStandardMaterial({color:style===1?'#8a6a58':'#5b4a48',roughness:0.7})); bone('J_Bip_C_Head').add(part); }
   // 低位发髻（盘在颈后，带发网圈）
   { const g=new THREE.Group(); const bun=new THREE.Mesh(new THREE.SphereGeometry(0.047,28,20),hairMat); bun.scale.set(1.05,0.92,0.92); g.add(bun);
@@ -54,18 +55,25 @@ export function buildReceptionist(THREE, SkeletonUtils, scene, style){
     const tail=(sx,ang,len)=>{ const sh=new THREE.Shape(); sh.moveTo(-0.011,0); sh.lineTo(0.011,0); sh.lineTo(0.021,-len); sh.lineTo(0,-len-0.014); sh.lineTo(-0.021,-len); sh.closePath(); const t=new THREE.Mesh(new THREE.ShapeGeometry(sh),sm); t.position.set(0.016+sx*0.004,-0.022,-0.07); t.rotation.set(-0.42,0,ang); g.add(t); };
     tail(1,0.16,0.105); tail(-1,-0.10,0.08);
     g.position.set(0,1.336-NECK[1],0.006-NECK[2]); bone('J_Bip_C_Neck').add(g); }
-  // —— 西装长袖（浅灰/浅蓝）+ 袖口蓝线（式样参考，无标识）——
-  const sleeveMat=std(jacketSleeve,0.82); sleeveMat.side=THREE.DoubleSide; sleeveMat.emissive=new THREE.Color(jacketSleeve).multiplyScalar(0.22); const stripeMat=std('#2a5cc0',0.5);
-  for(const s of [-1,1]){ const L=s<0?'L':'R';
-    const mk=(r0,r1,len)=>{ const gm=new THREE.CylinderGeometry(r1,r0,len,20,1,true); gm.rotateZ(Math.PI/2*(s<0?1:-1)); return gm; };
-    const up=bone('J_Bip_'+L+'_UpperArm'), lo=bone('J_Bip_'+L+'_LowerArm');
-    const a=new THREE.Mesh(mk(0.050,0.041,0.225),sleeveMat); a.position.set(s*0.108,0,0); up.add(a);
-    const sh=new THREE.Mesh(new THREE.SphereGeometry(0.050,16,12),sleeveMat); up.add(sh);
-    const el=new THREE.Mesh(new THREE.SphereGeometry(0.041,14,10),sleeveMat); lo.add(el);
-    const b=new THREE.Mesh(mk(0.041,0.0365,0.150),sleeveMat); b.position.set(s*0.073,0,0); lo.add(b);
-    const st=new THREE.Mesh(mk(0.0392,0.0392,0.010),stripeMat); st.position.set(s*0.122,0,0); lo.add(st);
-    const st2=new THREE.Mesh(mk(0.0398,0.0398,0.004),stripeMat); st2.position.set(s*0.122,0,0); lo.add(st2);
-    for(const o of [a,sh,el,b,st,st2]){ o.castShadow=true; o.frustumCulled=false; } }
+  // —— 西装细节：翻领(缺口领)、领座、前襟线、两粒扣（外套本体与袖子是随骨骼蒙皮的 Blazer 网格，袖口蓝线为顶点色）——
+  { const ZG={"y0": 0.9, "dy": 0.02, "dx": 0.02, "rows": [[-0.1, -0.101, -0.088, -0.088, -0.088, -0.086, -0.075, -0.047, -0.066], [-0.108, -0.098, -0.102, -0.096, -0.091, -0.088, -0.079, -0.052, -0.068], [-0.116, -0.106, -0.106, -0.099, -0.093, -0.093, -0.083, -0.059, -0.069], [-0.119, -0.112, -0.106, -0.103, -0.098, -0.087, -0.083, -0.077, -0.072], [-0.12, -0.12, -0.115, -0.106, -0.099, -0.093, -0.076, -0.079, -0.075], [-0.116, -0.12, -0.116, -0.108, -0.098, -0.077, -0.085, -0.08, -0.078], [-0.122, -0.125, -0.121, -0.112, -0.101, -0.08, -0.084, -0.081, -0.08], [-0.122, -0.125, -0.121, -0.102, -0.077, -0.093, -0.085, -0.082, -0.082], [-0.123, -0.125, -0.123, -0.113, -0.075, -0.093, -0.086, -0.083, -0.083], [-0.121, -0.123, -0.123, -0.113, -0.101, -0.091, -0.083, -0.08, -0.083], [-0.125, -0.125, -0.123, -0.115, -0.103, -0.068, -0.087, -0.082, -0.083], [-0.121, -0.126, -0.123, -0.113, -0.095, -0.035, -0.093, -0.085, -0.085], [-0.125, -0.126, -0.134, -0.134, -0.129, -0.107, -0.099, -0.09, -0.088], [-0.121, -0.127, -0.136, -0.139, -0.138, -0.127, -0.105, -0.096, -0.093], [-0.119, -0.129, -0.137, -0.139, -0.138, -0.127, -0.104, -0.095, -0.086], [-0.109, -0.116, -0.128, -0.132, -0.131, -0.116, -0.092, -0.084, -0.076], [-0.099, -0.102, -0.108, -0.11, -0.104, -0.085, -0.067, -0.073, -0.024], [-0.091, -0.091, -0.093, -0.086, -0.081, -0.067, -0.061, -0.046, -0.038], [-0.084, -0.08, -0.073, -0.067, -0.059, -0.06, -0.054, -0.054, -0.044], [-0.07, -0.067, -0.058, -0.05, -0.038, -0.045, -0.045, -0.039, -0.039], [-0.048, -0.062, -0.051, -0.04, -0.027, -0.031, -0.033, -0.027, -0.026], [-0.033, -0.034, -0.046, -0.045, -0.042, -0.039, -0.036, -0.036, -0.035], [-0.034, -0.03, -0.042, -0.041, -0.039, -0.036, -0.034, -0.033, -0.033], [-0.049, -0.044, -0.04, -0.04, -0.04, -0.038, -0.037, -0.036, -0.035]]}; const zF=(x,y)=>{ x=Math.abs(x); const fy=(y-ZG.y0)/ZG.dy, fx=x/ZG.dx; const r0=Math.max(0,Math.min(ZG.rows.length-2,Math.floor(fy))), c0=Math.max(0,Math.min(ZG.rows[0].length-2,Math.floor(fx))); const ty=Math.max(0,Math.min(1,fy-r0)), tx=Math.max(0,Math.min(1,fx-c0)); const R=ZG.rows; return (R[r0][c0]*(1-tx)+R[r0][c0+1]*tx)*(1-ty)+(R[r0+1][c0]*(1-tx)+R[r0+1][c0+1]*tx)*ty; };
+    const upper=bone('J_Bip_C_UpperChest'); const REF=[0,1.201,-0.016];
+    const lapelCol=style===1?'#a9c3e0':'#c3c7ce'; const lapelMat=std(lapelCol,0.7); lapelMat.side=THREE.DoubleSide; const edgeMat=std(style===1?'#6d89aa':'#7d838d',0.6);
+    const Wy=y=>Math.max(0,(y-1.15)*0.5);
+    const Ay=[1.318,1.28,1.25,1.21,1.17,1.15]; const A=Ay.map(y=>[Wy(y)+0.001,y]);
+    const B=[[0.092,1.318],[0.118,1.282],[0.104,1.267],[0.072,1.226],[0.038,1.184],[0.014,1.152]];
+    const dense=(poly,k)=>{ const out=[]; for(let i=0;i<poly.length-1;i++) for(let j=0;j<k;j++){ const t=j/k; out.push([poly[i][0]+(poly[i+1][0]-poly[i][0])*t, poly[i][1]+(poly[i+1][1]-poly[i][1])*t]); } out.push(poly[poly.length-1]); return out; };
+    const Ad=dense(A,5), Bd=dense(B,5); const M=5;
+    for(const sx of [-1,1]){ const pos=[],idx=[]; for(let i=0;i<Ad.length;i++) for(let m=0;m<=M;m++){ const t=m/M; const x=Ad[i][0]*(1-t)+Bd[i][0]*t, y=Ad[i][1]*(1-t)+Bd[i][1]*t; const z=zF(x,y)-0.0042+0.0016*Math.sin(t*Math.PI); pos.push(sx*x-REF[0],y-REF[1],z-REF[2]); }
+      for(let i=0;i<Ad.length-1;i++) for(let m=0;m<M;m++){ const a0=i*(M+1)+m, a1=a0+1, b0=a0+(M+1), b1=b0+1; idx.push(a0,b0,a1,a1,b0,b1); }
+      const gm=new THREE.BufferGeometry(); gm.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); gm.setIndex(idx); gm.computeVertexNormals(); const lp=new THREE.Mesh(gm,lapelMat); lp.castShadow=true; lp.frustumCulled=false; upper.add(lp);
+      const edge=pts=>{ const c=pts.map(([x,y])=>new THREE.Vector3(sx*x-REF[0],y-REF[1],zF(x,y)-0.0050-REF[2])); const tb=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c),40,0.0013,5),edgeMat); tb.frustumCulled=false; upper.add(tb); };
+      edge(Bd); edge(Ad); }
+    // 前襟中线 + 两粒扣
+    { const c=[]; for(let y=1.15;y>=0.905;y-=0.025) c.push(new THREE.Vector3(0-REF[0],y-REF[1],zF(0,y)-0.0030-REF[2])); const tb=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c),24,0.0014,5),edgeMat); tb.frustumCulled=false; upper.add(tb);
+      for(const y of [1.075,0.995]){ const bt=new THREE.Mesh(new THREE.SphereGeometry(0.0082,14,10),std('#2a303c',0.35)); bt.scale.set(1,1,0.55); bt.position.set(0-REF[0],y-REF[1],zF(0,y)-0.0042-REF[2]); bt.frustumCulled=false; bt.castShadow=true; upper.add(bt); } }
+    // 领座（后颈一圈，前面留出翻领开口）
+    { const cm=std(style===1?'#8fadd0':'#aeb2ba',0.75); cm.side=THREE.DoubleSide; const col=new THREE.Mesh(new THREE.CylinderGeometry(0.066,0.058,0.028,28,1,true,Math.PI+0.95,Math.PI*2-1.9),cm); col.position.set(0,1.318-NECK[1],0.017-NECK[2]); col.frustumCulled=false; col.castShadow=true; bone('J_Bip_C_Neck').add(col); } }
   // —— 坐姿 ——
   rot('J_Bip_L_UpperArm',0,0,1.25); rot('J_Bip_R_UpperArm',0,0,-1.25); rot('J_Bip_L_LowerArm',0,-1.25,0); rot('J_Bip_R_LowerArm',0,1.25,0);
   rot('J_Bip_L_UpperLeg',1.5,0,0); rot('J_Bip_R_UpperLeg',1.5,0,0); rot('J_Bip_L_LowerLeg',-1.5,0,0); rot('J_Bip_R_LowerLeg',-1.5,0,0);
