@@ -336,7 +336,7 @@ function roundTable(x,z,r,topMat,h=0.72){ const t=new THREE.Mesh(new THREE.Cylin
 const GILT='#c9a24e', WALL_C='#eadfc0', TRIM_C='#f6f1e4';
 const MAT_WALLC=new THREE.MeshStandardMaterial({color:WALL_C,roughness:0.9}), MAT_TRIM=new THREE.MeshStandardMaterial({color:TRIM_C,roughness:0.6});
 const MAT_GILT=new THREE.MeshStandardMaterial({color:GILT,roughness:0.35,metalness:0.6});
-const MAT_DRAPE=new THREE.MeshStandardMaterial({map:canvasTex(128,(c,s)=>{ for(let i=0;i<16;i++){ c.fillStyle=i%2?'#e0bb4f':'#b88b25'; c.fillRect(i*s/16,0,s/16+1,s); } const g=c.createLinearGradient(0,0,0,s); g.addColorStop(0,'rgba(255,240,170,0.18)'); g.addColorStop(1,'rgba(60,35,0,0.18)'); c.fillStyle=g; c.fillRect(0,0,s,s); },1,1),roughness:0.7});
+const MAT_DRAPE=new THREE.MeshStandardMaterial({map:canvasTex(128,(c,s)=>{ for(let i=0;i<16;i++){ c.fillStyle=i%2?'#7a2233':'#5a1626'; c.fillRect(i*s/16,0,s/16+1,s); } const g=c.createLinearGradient(0,0,0,s); g.addColorStop(0,'rgba(255,210,200,0.12)'); g.addColorStop(1,'rgba(20,0,6,0.22)');   /* 总监室窗帘改为深酒红（保留原条纹样式）*/ c.fillStyle=g; c.fillRect(0,0,s,s); },1,1),roughness:0.7});
 const XC=DIR.cx, XW=DIR.x0, XE=DIR.x1, RW=XE-XW, ZC=DIR.cz;
 const D2R=Math.PI/180;
 // 西墙（原北墙内容逆时针转 90°）：奶油色墙板 + 白色护墙/腰线/顶部线脚；三扇落地窗 + 金色窗帘 + 帷幔；两面旗
@@ -710,7 +710,30 @@ box(4.4,0.1,0.8,C.walnutDark,15.6,0.75,4.2);             // 台内工作面
   boxM(IW-0.1,0.95,IL,MAT.walnut,ix,0.48,iz);
   boxM(IW,0.06,IL+0.1,MAT.nero,ix,0.98,iz);
   const fridge=(side,z)=>{ const fx=ix+side*(IW/2-0.04); box(0.04,0.8,0.62,'#d9dde1',fx,0.46,z); box(0.02,0.5,0.03,'#8a8f96',fx+side*0.03,0.55,z-side*0.22); box(0.02,0.06,0.5,'#2f3338',fx+side*0.03,0.82,z); };
-  const coffee=(side,z)=>{ const cx=ix+side*0.12; box(0.5,0.62,0.42,'#1d1d1d',cx,1.32,z); box(0.12,0.1,0.32,C.rust,cx+side*0.24,1.42,z); box(0.1,0.04,0.2,'#555',cx+side*0.22,1.04,z); cyl(0.07,0.06,0.12,'#ffffff',cx+side*0.3,1.07,z,scene,10); };
+  // 咖啡机：仿 Victoria Arduino Eagle（飞鹰）——抛光镀铬流线机身、飞鹰造型顶盖、冲煮头、手柄、蒸汽棒、杯架，黑色点缀；两台相同，正面朝各自一侧
+  const CHR=M('#e6eaed',{metalness:0.55,roughness:0.22}), CHR2=M('#c9ced3',{metalness:0.5,roughness:0.28}), BLK=M('#151515',{roughness:0.4}), RED=M('#9e1b2a',{roughness:0.35});
+  const coffee=(side,z)=>{ const g=new THREE.Group(); g.position.set(ix+side*0.1,1.01,z); g.rotation.y=side*Math.PI/2; scene.add(g);   // 局部 +z 朝向该侧
+    const add=(m)=>{ m.castShadow=true; g.add(m); return m; };
+    const B=(w,h,d,mat,x,y,zz)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,zz); return add(m); };
+    const C=(rt,rb,h,mat,x,y,zz,rx=0)=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,16),mat); m.position.set(x,y,zz); m.rotation.x=rx; return add(m); };
+    B(0.62,0.04,0.5,CHR2,0,0.02,0);                                   // 底座
+    B(0.58,0.34,0.4,CHR,0,0.21,-0.02);                                 // 流线机身
+    for(const sx of [-1,1]){ const wing=B(0.05,0.36,0.44,CHR2,sx*0.3,0.22,-0.02); wing.rotation.z=sx*0.08; }   // 两侧流线侧板
+    B(0.6,0.05,0.42,CHR2,0,0.4,-0.02);
+    const top=new THREE.Mesh(new THREE.SphereGeometry(0.26,18,10,0,Math.PI*2,0,Math.PI/2),CHR); top.scale.set(1.15,0.28,0.8); top.position.set(0,0.425,-0.03); add(top);   // 飞鹰造型弧顶
+    B(0.4,0.012,0.26,BLK,0,0.432,0.02);                                // 顶部杯架（暖杯盘）
+    B(0.58,0.03,0.05,RED,0,0.37,0.19);                                 // 红色饰条
+    for(const gx of [-0.13,0.13]){                                     // 双冲煮头
+      C(0.055,0.06,0.1,CHR2,gx,0.26,0.2,Math.PI/2);
+      C(0.045,0.045,0.03,BLK,gx,0.2,0.24,Math.PI/2);
+      const pf=C(0.012,0.012,0.16,BLK,gx,0.19,0.33,Math.PI/2);          // 手柄
+      C(0.05,0.045,0.035,CHR,gx,0.2,0.25,Math.PI/2); }
+    for(const sx of [-1,1]){ const w=C(0.008,0.008,0.2,CHR2,sx*0.28,0.2,0.2); w.rotation.z=sx*0.25; }   // 蒸汽棒
+    B(0.5,0.015,0.14,CHR2,0,0.05,0.2);                                 // 接水盘
+    for(const sx of [-0.18,-0.06,0.06,0.18]) B(0.006,0.004,0.12,'#6d7378',sx,0.06,0.2);
+    for(const gx of [-0.13,0.13]){ C(0.03,0.026,0.05,M('#f4f1ea',{roughness:0.3}),gx,0.085,0.21); }       // 浓缩杯
+    B(0.2,0.06,0.01,BLK,0,0.3,-0.225); };                              // 背面显示屏
+
   fridge(-1,iz+0.9); coffee(-1,iz-0.9);   // 西侧：北边咖啡机、南边冰箱
   fridge( 1,iz-0.9); coffee( 1,iz+0.9);   // 东侧：北边冰箱、南边咖啡机（与西侧交叉）
   for(const z of [-0.15,0.15]) cyl(0.08,0.07,0.16,pick(['#efe7d8',C.rust,C.blue]),ix,1.09,iz+z,scene,8); }
@@ -731,8 +754,18 @@ const signBack=sign;
 // 东墙剖切：默认视角（相机在东墙外侧）隐藏东墙整组及其书本；相机位于室内一侧时显示
 const eastBookList=bookList.filter(b=>b[0] > XE-0.45 && b[0] < XE+0.05 && b[2] > DIR.z0 && b[2] < DIR.z1);
 const otherBooks=bookList.filter(b=>!eastBookList.includes(b));
-bookList.length=0; bookList.push(...otherBooks); flushBooks();
+bookList.length=0; bookList.push(...otherBooks); const otherBooksMesh=flushBooks();
 bookList.length=0; bookList.push(...eastBookList); const eastBooks=flushBooks();
+// 总监室南墙：墙体 + 墙上书架/装饰 + 书本，按视角显隐（默认视角隐藏，从室内朝南正对南墙时显示）
+const southG=new THREE.Group(); scene.add(southG);
+for(const c of scene.children.slice()){ if(c===southG||c===eastG) continue; const q=c.getWorldPosition(new THREE.Vector3());
+  if(q.x>DIR.x0-0.2 && q.x<DIR.x1+0.2 && q.z>SZ-0.6 && q.z<SZ+0.1) southG.attach(c); }
+const southBooks=(()=>{ const keep=[], sbk=[]; for(const b of otherBooks){ (b[0]>DIR.x0-0.2 && b[0]<DIR.x1+0.2 && b[2]>SZ-0.6 && b[2]<SZ+0.1 ? sbk : keep).push(b); }
+  scene.remove(otherBooksMesh); bookList.length=0; bookList.push(...keep); flushBooks(); bookList.length=0; bookList.push(...sbk); return flushBooks(); })();
+const _sv=new THREE.Vector3();
+function southCutaway(){ camera.getWorldDirection(_sv);
+  const show = camera.position.z < SZ-0.3 && _sv.z > 0.45;   // 相机在南墙北侧（室内）且视线朝南
+  southG.visible=show; southBooks.visible=show; }
 function eastCutaway(){ const show=camera.position.x < XE-0.05; eastG.visible=show; eastBooks.visible=show; }
 // 隐形门演示：每 60 秒打开约 6 秒（可用 window.__office.jibOpen=true/false 强制）
 function jibUpdate(t){ if(!jibHinge) return; let o=window.__office&&window.__office.jibOpen; if(o===undefined||o===null){ const ph=t%60; o=ph>40&&ph<46; } const target=o?-Math.PI/2-1.35:-Math.PI/2; jibHinge.rotation.y+=(target-jibHinge.rotation.y)*0.08; }
@@ -1176,7 +1209,7 @@ function layoutLabels(){
 function animate(){
   const dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
   controls.update(); updateBots(dt,t); updateConfetti(dt); updateDispatch(dt);
-  eastCutaway(); jibUpdate(t);
+  eastCutaway(); southCutaway(); jibUpdate(t);
   renderer.render(scene,camera); labelRenderer.render(scene,camera); layoutLabels();
 }
 
