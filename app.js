@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 // ---------- 数据（优先读取 bots.json，失败时使用内置名单） ----------
 const FALLBACK = {
@@ -671,7 +673,7 @@ box(4.4,0.1,0.8,C.walnutDark,15.6,0.75,4.2);             // 台内工作面
     for(const [dx,dy,sx,sy] of [[-0.12,0.46,0.2,0.07],[0.2,0.42,0.15,0.06],[0.04,0.36,0.13,0.05]]){ const f=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),M('#3f6b3a',{flatShading:true})); f.scale.set(sx,sy,sx*0.8); f.position.set(bx+dx,ty+dy,bz); f.castShadow=true; scene.add(f); } }
 }
 { // 前台后方：两把办公椅 + 两位静态接待员（装饰，不计入 bots、不参与状态与路径）
-  function receptionist(cx,suit,hair,style){ const cz=4.25, skin='#f6dccb', fz=cz+0.0;
+  function receptionistProc(cx,suit,hair,style){ const cz=4.25, skin='#f6dccb', fz=cz+0.0;
     chair(scene,cx,cz,0,'#3a3a3a',0.5);
     // 修身西装：收腰外套、及膝裙、白衬衫翻领
     const skirt=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.24,0.22,14),M(suit,{roughness:0.7})); skirt.position.set(cx,0.62,cz-0.02); scene.add(skirt);
@@ -702,6 +704,22 @@ box(4.4,0.1,0.8,C.walnutDark,15.6,0.75,4.2);             // 台内工作面
       for(const sx of [-1,1]){ const side=new THREE.Mesh(new THREE.SphereGeometry(0.06,10,8),hm); side.scale.set(0.45,1.6,0.8); side.position.set(cx+sx*0.15,1.42,cz-0.05); scene.add(side); } }
     else { const bob=new THREE.Mesh(new THREE.SphereGeometry(0.185,20,16,0,Math.PI*2,0,Math.PI*0.62),hm); bob.scale.set(1.0,1.15,1.0); bob.position.set(cx,1.45,cz-0.06); scene.add(bob);
       const cap2=new THREE.Mesh(new THREE.SphereGeometry(0.18,20,16,0,Math.PI*2,0,Math.PI*0.44),hm); cap2.scale.set(0.96,1.1,0.98); cap2.position.set(cx,1.47,cz-0.035); cap2.rotation.x=-0.32; scene.add(cap2); }
+  }
+  // 接待员：VRoid Project「AvatarSample_D」（CC0 / 允许再分发与修改，无需署名）——加长发、坐姿；加载失败时回退到程序化小人
+  let recepPromise=null;
+  function receptionist(cx,suit,hair,style){ const cz=4.25;
+    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb');
+    chair(scene,cx,cz,0,'#3a3a3a',0.5);   // 办公椅同步创建（随前台区整体北移 6.4）
+    recepPromise.then(gltf=>{
+      const m=SkeletonUtils.clone(gltf.scene); const SC=1.3;
+      m.traverse(o=>{ if(o.isMesh){ o.frustumCulled=false; o.castShadow=true; o.receiveShadow=false; if(o.material){ o.material=o.material.clone(); o.material.metalness=0; o.material.roughness=0.85; o.material.envMapIntensity=0;
+          const nm=o.material.name||''; if(style===1 && /Hair/.test(nm)) o.material.color.setRGB(0.32,0.18,0.11); if(/Accessory/.test(nm)) o.material.color.setRGB(style===1?0.35:0.6,style===1?0.5:0.15,style===1?0.8:0.3); } } });
+      const rot=(n,x,y,z)=>{ const b=m.getObjectByName(n); if(!b) return; b.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z))); };
+      rot('J_Bip_L_UpperArm',0,0,1.25); rot('J_Bip_R_UpperArm',0,0,-1.25); rot('J_Bip_L_LowerArm',0,-1.25,0); rot('J_Bip_R_LowerArm',0,1.25,0);
+      rot('J_Bip_L_UpperLeg',1.5,0,0); rot('J_Bip_R_UpperLeg',1.5,0,0); rot('J_Bip_L_LowerLeg',-1.5,0,0); rot('J_Bip_R_LowerLeg',-1.5,0,0);
+      rot('J_Bip_C_Head',-0.05,0,0);
+      const g=new THREE.Group(); g.position.set(cx,0.66-0.91*SC,cz-0.08-6.4); g.rotation.y=Math.PI; g.scale.setScalar(SC); g.add(m); scene.add(g);   // 异步加载，需自行加上前台区整体北移量 6.4
+    }).catch(()=>{ receptionistProc(cx,suit,hair,style); });
   }
   receptionist(14.6,'#26324f','#1a1412',0); receptionist(16.6,'#4a4d55','#221a16',1);
 }
