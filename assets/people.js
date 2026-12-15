@@ -4,7 +4,7 @@ export function makePeopleKit(THREE, mergeGeometries){
   const MAT=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.74, metalness:0.02, side:THREE.DoubleSide});
   const MAT_SHINE=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.32, metalness:0.05});
   const MAT_HOSE=new THREE.MeshPhysicalMaterial({vertexColors:true, roughness:0.2, metalness:0.0, clearcoat:1.0, clearcoatRoughness:0.1, sheen:0.6, sheenRoughness:0.3, sheenColor:new THREE.Color('#ffffff')});
-  const faceCache=new Map();
+  const faceCache=new Map(); const built=[]; let HEAD=null;
   const _q=new THREE.Quaternion(), _e=new THREE.Euler(), _m=new THREE.Matrix4(), _p=new THREE.Vector3(), _s=new THREE.Vector3();
   const sph=(r,w=14,h=10,ps=0,pl=Math.PI*2,ts=0,tl=Math.PI)=>new THREE.SphereGeometry(r,w,h,ps,pl,ts,tl);
   const cyl=(rt,rb,h,s=12,open=false,t0=0,tl=Math.PI*2)=>new THREE.CylinderGeometry(rt,rb,h,s,1,open,t0,tl);
@@ -184,11 +184,11 @@ export function makePeopleKit(THREE, mergeGeometries){
       fa.add(fs.mesh()); }
     // ---- 头 ----
     const head=new THREE.Group(); head.position.y=neckY; torso.add(head); J.head=head;
-    const hs=Seg();
-    hs.add(sph(0.112,18,14),skin,{p:[0,0.105,0],s:[0.88,1.12,0.98]});
-    for(const sd of [1,-1]){ hs.add(sph(0.024,10,8),skin,{p:[sd*0.097,0.1,-0.004],s:[0.42,1,0.72]}); hs.add(sph(0.013,8,6),shade(skin,0.86),{p:[sd*0.101,0.098,0.004],s:[0.3,1,0.6]}); }
-    hs.add(sph(0.015,10,8),skin,{p:[0,0.088,0.104],s:[0.75,1.35,0.95]});   // 立体鼻梁/鼻头
-    hs.add(sph(0.02,10,8),shade(skin,0.97),{p:[0,0.078,0.1],s:[1.25,0.6,0.8]});
+    const hs=Seg(); const hd=Seg();   // hd：程序化头颅/耳/鼻（换上 VRoid 头后隐藏）
+    hd.add(sph(0.112,18,14),skin,{p:[0,0.105,0],s:[0.88,1.12,0.98]});
+    for(const sd of [1,-1]){ hd.add(sph(0.024,10,8),skin,{p:[sd*0.097,0.1,-0.004],s:[0.42,1,0.72]}); hd.add(sph(0.013,8,6),shade(skin,0.86),{p:[sd*0.101,0.098,0.004],s:[0.3,1,0.6]}); }
+    hd.add(sph(0.015,10,8),skin,{p:[0,0.088,0.104],s:[0.75,1.35,0.95]});   // 立体鼻梁/鼻头
+    hd.add(sph(0.02,10,8),shade(skin,0.97),{p:[0,0.078,0.1],s:[1.25,0.6,0.8]});
     // 头发
     const hc=hair;
     if(!F){
@@ -203,7 +203,7 @@ export function makePeopleKit(THREE, mergeGeometries){
       if(st==='bouffant'||st==='flip'){ hs.add(sph(0.13,16,12),hc,{p:[0,0.19,-0.03],s:[1.02,0.82,1.05]});
         if(st==='flip') hs.add(sph(0.122,16,10,Math.PI/2+0.95,Math.PI*2-1.9,Math.PI*0.4,Math.PI*0.5),hc,{p:[0,0.12,-0.012],s:[1.0,1.05,1.04]});
         if(st==='flip') hs.add(tor(0.11,0.03,Math.PI*1.35,20),hc,{p:[0,0.035,-0.012],r:[Math.PI/2,-0.825*Math.PI,0],order:'YXZ'});
-        else hs.add(sph(0.12,14,10,0,Math.PI*2,Math.PI*0.45,Math.PI*0.5),hc,{p:[0,0.1,-0.02],s:[1.02,1.0,1.05]}); }
+        else hs.add(sph(0.124,14,10,Math.PI/2+1.0,Math.PI*2-2.0,Math.PI*0.42,Math.PI*0.5),hc,{p:[0,0.1,-0.015],s:[1.02,1.0,1.05]}); }   // v32：蓬松发两侧与后侧包裹，前脸露出
       else if(st==='beehive'){ hs.add(sph(0.1,14,12),hc,{p:[0,0.27,-0.035],s:[1.0,1.35,1.05]}); hs.add(sph(0.12,14,10,0,Math.PI*2,Math.PI*0.45,Math.PI*0.4),hc,{p:[0,0.12,-0.02]}); }
       else if(st==='curls'){ hs.add(sph(0.125,14,10),hc,{p:[0,0.17,-0.02],s:[1,0.8,1]});
         for(let i=0;i<11;i++){ const a=Math.PI*0.32+i/10*Math.PI*1.36; hs.add(sph(0.042,10,8),hc,{p:[0.112*Math.sin(a),0.07+(i%2)*0.035,0.112*Math.cos(a)-0.01]}); } }
@@ -212,14 +212,15 @@ export function makePeopleKit(THREE, mergeGeometries){
         hs.add(sph(0.128,16,12),hc,{p:[0,0.175,-0.025],s:[1,0.8,1.02]}); hs.add(sph(0.128,16,10,Math.PI/2+0.85,Math.PI*2-1.7,Math.PI*0.3,Math.PI*0.5),hc,{p:[0,0.11,-0.012],s:[1.04,1.05,1.05]}); }
     }
     if(sp.glasses){ const gc=sp.glasses==='cat'?'#14100e':'#3a2216';
-      for(const sd of [1,-1]){ hs.add(tor(0.026,0.0065,Math.PI*2,14),gc,{p:[sd*0.04,0.12,0.11],s:[1.15,0.82,1]}); hs.add(bx(0.006,0.01,0.1),gc,{p:[sd*0.094,0.126,0.06]});
-        if(sp.glasses==='cat') hs.add(bx(0.03,0.01,0.01),gc,{p:[sd*0.07,0.138,0.106],r:[0,0,sd*0.45]}); }
-      hs.add(bx(0.15,0.014,0.012),gc,{p:[0,0.136,0.11]}); }
+      for(const sd of [1,-1]){ hs.add(tor(0.027,0.0038,Math.PI*2,16),gc,{p:[sd*0.04,0.058,0.108],s:[1.15,0.82,1]}); hs.add(bx(0.006,0.01,0.1),gc,{p:[sd*0.094,0.064,0.058]});
+        if(sp.glasses==='cat') hs.add(bx(0.03,0.01,0.01),gc,{p:[sd*0.07,0.076,0.104],r:[0,0,sd*0.45]}); }
+      hs.add(bx(0.15,0.014,0.012),gc,{p:[0,0.074,0.108]}); }
     if(sp.hat){ hs.add(cyl(0.175,0.175,0.012,22),sp.hat,{p:[0,0.222,0.0],s:[1,1,1.12],r:[-0.06,0,0]});
       hs.add(cyl(0.088,0.115,0.08,16),sp.hat,{p:[0,0.262,-0.003],s:[1,1,1.12]}); hs.add(sph(0.088,14,6,0,Math.PI*2,0,Math.PI/2),sp.hat,{p:[0,0.299,-0.003],s:[1,0.3,1.12]}); hs.add(cyl(0.116,0.117,0.022,16),sp.band||'#1a1512',{p:[0,0.235,-0.003],s:[1,1,1.12]}); }
-    head.add(hs.mesh());
+    head.add(hs.mesh()); const hdm=hd.mesh(); head.add(hdm);
     { const fm=new THREE.Mesh(facePatch([0.88,1.12,0.98],0.105),new THREE.MeshStandardMaterial({map:faceTexture(sp,F),transparent:true,roughness:0.62,depthWrite:false}));
-      fm.renderOrder=1; head.add(fm); }
+      fm.renderOrder=1; head.add(fm); J.face=fm; }
+    J.hd=hdm; J.sp=sp; built.push({head,J,F}); if(HEAD) attachHead(built[built.length-1]);
     const anchor=new THREE.Object3D(); anchor.position.y=0.42; head.add(anchor);
     J.skirt=skirt; return {root,J,pin:pinM,anchor,F};
   }
@@ -253,7 +254,24 @@ export function makePeopleKit(THREE, mergeGeometries){
     else if(a==='cheer'){ la=[0,0,2.5]; ra=[0,0,-2.5]; lf=rf=-0.2; }
     J.uaL.rotation.set(la[0],la[1],la[2]); J.uaR.rotation.set(ra[0],ra[1],ra[2]); J.faL.rotation.x=lf; J.faR.rotation.x=rf;
   }
-  return {build,pose};
+  // ---- VRoid 头（接待员同款 AvatarSample_D，CC0）：精细的眼白/虹膜/睫毛/眉/鼻/唇/耳 ----
+  const HC={s:1.0, y:0.0, z:0.0};
+  function tint(hex, base){ return new THREE.Color(hex); }
+  function attachHead(b){ const {head,J,F}=b, sp=J.sp;
+    const h=HEAD.clone(true); h.rotation.y=Math.PI; h.scale.setScalar(HC.s); h.position.set(0,HC.y,HC.z);
+    const base=new THREE.Color('#f6dccb'), sk=new THREE.Color(sp.skin);
+    const ratio=new THREE.Color(sk.r/base.r, sk.g/base.g, sk.b/base.b);
+    h.traverse(o=>{ if(!o.isMesh) return; o.castShadow=true; o.frustumCulled=false; const src=Array.isArray(o.material)?o.material[0]:o.material; const nm=src.name||'';
+      const mt=src.clone(); o.material=mt; mt.metalness=0;
+      if(/SKIN|HeadSkin/.test(nm)){ mt.color.copy(ratio); }
+      if(/EyeIris/.test(nm) && sp.iris){ mt.color.set(sp.iris).multiplyScalar(1.6); }
+      if(/FaceMouth/.test(nm)){ if(F) mt.color.set(sp.lips||'#b3262e').multiplyScalar(1.5); else mt.color.set('#ffffff'); }
+      if(/FaceBrow/.test(nm)){ mt.color.set(sp.hair).multiplyScalar(F?0.9:0.7); }
+      if(/Eyeline|Eyelash/.test(nm)){ mt.color.set(F?'#1a0f0e':'#2a1c16'); }
+    });
+    head.add(h); J.vhead=h; J.hd.visible=false; if(J.face) J.face.visible=false; }
+  function setHeadTemplate(scene){ HEAD=scene; for(const b of built) if(!b.J.vhead) attachHead(b); }
+  return {build,pose,setHeadTemplate,HC};
 }
 
 // 每位 Bot 的造型（Mad Men 1960s 办公室）：性别、服装、发型与身份色点缀

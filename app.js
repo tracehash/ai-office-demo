@@ -3,9 +3,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { buildReceptionist } from './assets/dress.js?v=32';
+import { buildReceptionist } from './assets/dress.js?v=33';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makePeopleKit, PEOPLE } from './assets/people.js?v=32';
+import { makePeopleKit, PEOPLE } from './assets/people.js?v=33';
 
 // ---------- 数据（优先读取 bots.json，失败时使用内置名单） ----------
 const FALLBACK = {
@@ -592,8 +592,10 @@ plant(-10.4,12.3,1);
 { const pb=M(C.paleBlue); boxM(0.06,2.36,5.2,pb,-9.57,1.18,9.8); for(const z of [7.2,12.4]) boxM(0.5,2.36,0.06,pb,-9.35,1.18,z); box(0.5,0.05,5.2,'#93b2c6',-9.35,0.12,9.8); box(0.5,0.05,5.2,'#93b2c6',-9.35,2.34,9.8); }
 for(let i=0;i<4;i++) addBooks({run:'z', from:7.4, to:12.2, y:0.15+i*0.55, front:-9.1, back:-9.55, maxH:0.4});
 for(let i=1;i<4;i++) box(0.5,0.04,5.2,'#93b2c6',-9.35,i*0.55+0.12,9.8);
+{ const _st0=scene.children.length;   // v32：蓝色圆桌 + 四把奶油色圆凳整体西移 0.8
 roundTable(-5.8,9.8,0.85,M(C.blue,{roughness:0.5}));
 for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]) loungeChair(-5.8+Math.sin(a)*1.45,9.8+Math.cos(a)*1.45,a+Math.PI,C.boucle);
+shiftNew(_st0,-0.8,0); }
 // 图书角长条沙发垫：沿书架背面（西侧）摆放的长凳（胡桃木底座 + 燕麦米色软垫 + 两个靠垫），与浅蓝书架、奶油色单椅协调
 { const bx=-10.08, bz=9.8, L=3.0;   // 移到书架背面一侧（西侧），靠垫贴书架背面
   boxM(0.62,0.3,L,MAT.walnut,bx,0.15,bz);
@@ -675,7 +677,11 @@ const signTex=new THREE.CanvasTexture(signCanvas); signTex.colorSpace=THREE.SRGB
 const sign=new THREE.Mesh(new THREE.PlaneGeometry(5.2,1.625),new THREE.MeshBasicMaterial({map:signTex,transparent:true,toneMapped:false}));
 sign.position.set(15.5,1.95,-3.63); scene.add(sign);
 const _rdc0=scene.children.length;
-boxM(4.6,1.05,1.0,new THREE.MeshStandardMaterial({color:'#e0902f', emissive:'#c0661a', emissiveIntensity:0.25, transparent:true, opacity:0.97, roughness:0.62}),15.6,0.53,5.4);   // 磨砂琥珀玻璃（几乎不透光，遮住桌后小腿）         // 琥珀色玻璃前台
+{ // v32：去掉磨砂琥珀前板与下方挡板，改为四条纤细收锥的中古风桌腿（胡桃木 + 黄铜脚套），露出接待员的腿、丝袜与高跟鞋
+  const legWood=MAT.walnut, brass=M('#b58a3c',{metalness:0.6,roughness:0.35});
+  for(const lx of [13.6,17.6]) for(const lz of [5.0,5.8]){
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.022,1.0,12),legWood); leg.position.set(lx,0.05+0.5,lz); leg.castShadow=true; scene.add(leg);
+    const tip=new THREE.Mesh(new THREE.CylinderGeometry(0.0235,0.02,0.07,12),brass); tip.position.set(lx,0.035,lz); tip.castShadow=true; scene.add(tip); } }
 boxM(4.8,0.08,1.15,MAT.walnut,15.6,1.09,5.4);
 { // 前台台面：两台略大的签到平板（斜立在支架上，屏幕朝向客人一侧）+ 日本盆栽 + 黄铜小台灯
   const ty=1.17, tz=5.55;
@@ -729,11 +735,11 @@ boxM(4.8,0.08,1.15,MAT.walnut,15.6,1.09,5.4);
   // 接待员：VRoid Project「AvatarSample_D」（CC0 / 允许再分发与修改，无需署名）——ANA 风制服 + 低位盘发 + 肉色连裤袜、坐姿；加载失败时回退到程序化小人
   let recepPromise=null;
   function receptionist(cx,suit,hair,style){ const cz=4.25;
-    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=32');
+    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=33');
     chair(scene,cx,cz,0,'#3a3a3a',0.5);   // 办公椅同步创建（随前台区整体北移 6.4）
     recepPromise.then(gltf=>{
       const SC=1.3; const m=buildReceptionist(THREE,SkeletonUtils,gltf.scene,style);   // 换装/盘发/坐姿见 assets/dress.js
-      const g=new THREE.Group(); g.position.set(cx,0.66-0.91*SC,cz-0.08-6.4); g.rotation.y=Math.PI; g.scale.setScalar(SC); g.add(m); scene.add(g);   // 异步加载，需自行加上前台区整体北移量 6.4
+      const g=new THREE.Group(); g.position.set(cx,0.66-0.91*SC+0.105,cz-0.08-6.4); g.rotation.y=Math.PI; g.scale.setScalar(SC); g.add(m); scene.add(g);   // 异步加载，需自行加上前台区整体北移量 6.4
     }).catch(()=>{ receptionistProc(cx,suit,hair,style); });
   }
   receptionist(14.6,'#26324f','#1a1412',0); receptionist(16.6,'#4a4d55','#221a16',1);
@@ -904,6 +910,7 @@ const loungeTaken=new Set();
 const CORRIDOR_X=-10.2;
 
 const PK=makePeopleKit(THREE,mergeGeometries);
+new GLTFLoader().loadAsync('assets/vhead.glb?v=33').then(g=>{ g.scene.traverse(o=>{ if(o.isMesh){ o.material.metalness=0; } }); PK.setHeadTemplate(g.scene); }).catch(e=>console.warn('vhead',e));   // v32：办公室人物换用接待员同款 VRoid 精细头部
 function fallbackPerson(def){ let h=0; for(const ch of def.id) h=(h*31+ch.charCodeAt(0))>>>0; const f=h%2===1;
   return f?{sex:'f',skin:'#f0c8a8',hair:['#3a2418','#a8401c','#e3c27a'][h%3],hairStyle:['bouffant','curls','bob'][h%3],top:def.color,short:true,shoes:'#1a1412',pearls:true,accent:def.color}
           :{sex:'m',skin:'#efc6a6',hair:['#2a1d14','#5a3d27','#141010'][h%3],top:['#2f3237','#1f2a44','#6b6f74'][h%3],tie:def.color,pocket:'#f4f1ea',shoes:'#141010',accent:def.color}; }
