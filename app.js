@@ -629,13 +629,18 @@ const _rc0=scene.children.length;
 boxM(4.6,1.05,1.0,MAT.amberGlass,15.6,0.53,5.4);         // 琥珀色玻璃前台
 boxM(4.8,0.08,1.15,MAT.walnut,15.6,1.09,5.4);
 box(4.4,0.1,0.8,C.walnutDark,15.6,0.75,4.2);             // 台内工作面
-boxM(0.9,0.95,4.2,MAT.walnut,19.4,0.48,9.6);             // 咖啡吧柜
-boxM(0.95,0.06,4.25,MAT.nero,19.4,0.98,9.6);
-box(0.6,0.7,0.55,'#1d1d1d',19.4,1.36,8.4); box(0.12,0.1,0.35,C.rust,19.1,1.45,8.4); cyl(0.1,0.08,0.16,'#ffffff',19.0,1.09,8.4,scene,10);
-for(const z of [9.6,10.0,10.4]) cyl(0.08,0.07,0.16,pick(['#efe7d8',C.rust,C.blue]),19.4,1.09,z,scene,8);
-// 等候座位移到西侧，朝东；中央留出通往前台的通道
-loungeChair(12.6,9.2,Math.PI/2,C.caramel); loungeChair(12.6,10.8,Math.PI/2,C.caramel);
-boxM(0.6,0.55,0.6,MAT.nero,12.6,0.28,10.0);
+// 双面茶水岛台（与原等候座位对调，移到西侧）：两侧均可使用；两台同款咖啡机 + 两台同款嵌入式冰箱，交叉对角摆放
+{ const ix=12.8, iz=9.9, IL=3.2, IW=1.2;
+  boxM(IW-0.1,0.95,IL,MAT.walnut,ix,0.48,iz);
+  boxM(IW,0.06,IL+0.1,MAT.nero,ix,0.98,iz);
+  const fridge=(side,z)=>{ const fx=ix+side*(IW/2-0.04); box(0.04,0.8,0.62,'#d9dde1',fx,0.46,z); box(0.02,0.5,0.03,'#8a8f96',fx+side*0.03,0.55,z-side*0.22); box(0.02,0.06,0.5,'#2f3338',fx+side*0.03,0.82,z); };
+  const coffee=(side,z)=>{ const cx=ix+side*0.12; box(0.5,0.62,0.42,'#1d1d1d',cx,1.32,z); box(0.12,0.1,0.32,C.rust,cx+side*0.24,1.42,z); box(0.1,0.04,0.2,'#555',cx+side*0.22,1.04,z); cyl(0.07,0.06,0.12,'#ffffff',cx+side*0.3,1.07,z,scene,10); };
+  fridge(-1,iz+0.9); coffee(-1,iz-0.9);   // 西侧：北边咖啡机、南边冰箱
+  fridge( 1,iz-0.9); coffee( 1,iz+0.9);   // 东侧：北边冰箱、南边咖啡机（与西侧交叉）
+  for(const z of [-0.15,0.15]) cyl(0.08,0.07,0.16,pick(['#efe7d8',C.rust,C.blue]),ix,1.09,iz+z,scene,8); }
+// 等候座位（两把焦糖单椅 + 大理石小几）移到东侧原茶水台位置，朝西
+loungeChair(19.0,9.2,-Math.PI/2,C.caramel); loungeChair(19.0,10.8,-Math.PI/2,C.caramel);
+boxM(0.6,0.55,0.6,MAT.nero,19.0,0.28,10.0);
 plant(12,12.2,1.2); plant(19.3,12.4,1);
 shiftNew(_rc0,0,-6.4);   // 前台靠近会议室南墙（整体北移 6.4）
 { // 前台 · 茶水间区域扩大：地面铺一块浅色区域地毯，从前台 logo 墙一直延伸到南侧洽谈角
