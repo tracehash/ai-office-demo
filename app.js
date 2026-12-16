@@ -3,10 +3,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { buildReceptionist } from './assets/dress.js?v=35';
+import { buildReceptionist } from './assets/dress.js?v=36';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makePeopleKit, PEOPLE } from './assets/people.js?v=35';
-import { buildCreative } from './assets/creative.js?v=35';
+import { makePeopleKit, PEOPLE } from './assets/people.js?v=36';
+import { buildCreative } from './assets/creative.js?v=36';
 
 // ---------- 数据（优先读取 bots.json，失败时使用内置名单） ----------
 const FALLBACK = {
@@ -284,7 +284,7 @@ glassWall(0.1,7.3,11,-9.35); glassWall(0.1,0.5,11,-4.25); glassWall(9,0.1,15.5,-
 // （休息区已顶格总监室南墙，不再需要矮墙）
 
 roomLabel('总监室 · V办',-15.5,0.2,-4.35); roomLabel('会议室',15.5,1.2,-8.5); roomLabel('开放工位区',0,0.2,-0.6);
-roomLabel('休息区',-15.5,0.2,-1.7); roomLabel('前台 · 茶水间',15.5,0.2,11.3);   // v35：洽谈角移到岛台南侧，标签移到其南侧空地，保持可读
+roomLabel('休息区',-15.5,0.2,-1.7); roomLabel('前台 · 茶水间',16.9,0.2,11.6);   // v35：洽谈角移到岛台南侧，标签移到其南侧空地，保持可读
 roomLabel('图书角',-13.2,0.2,12.5); roomLabel('专注舱',5.3,2.4,8.0);
 
 // ---------- 家具 ----------
@@ -762,7 +762,7 @@ boxM(4.8,0.08,1.15,MAT.walnut,15.6,1.09,5.4);
   // 接待员：VRoid Project「AvatarSample_D」（CC0 / 允许再分发与修改，无需署名）——ANA 风制服 + 低位盘发 + 肉色连裤袜、坐姿；加载失败时回退到程序化小人
   let recepPromise=null;
   function receptionist(cx,suit,hair,style){ const cz=4.25;
-    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=35');
+    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=36');
     chair(scene,cx,cz,0,'#3a3a3a',0.5);   // 办公椅同步创建（随前台区整体北移 6.4）
     recepPromise.then(gltf=>{
       const SC=1.3; const m=buildReceptionist(THREE,SkeletonUtils,gltf.scene,style);   // 换装/盘发/坐姿见 assets/dress.js
@@ -818,6 +818,9 @@ const _gp0=scene.children.length;
   plant(19.4,12.4,1.1); }
 shiftNew(_gp0,-3.8,-2.5);   // v35：17.6,10.0 → 13.8,7.5，位于 前台·茶水 岛台（x 12.2~13.4，z 1.85~5.15）南侧旁边，紧靠但不压岛台；西缘 11.5 不进走道   // 17.6,10.0 → 16.2,3.5：紧挨 前台·茶水 岛台东侧（岛台 x 12.2~13.4，等候椅在 x 19.0）
 buildCreative({THREE,scene,MAT,canvasTex,glowMat,plant,roomLabel});   // v34：创意区（专注舱与开放工位之间）
+{ // v36：前台·茶水间最南侧绿植 (15.6,9.9) 与开放工位区落单绿植 (9.4,4.9) → 橙色圆凳组（中心 13.8,7.5，地毯半径 2.3）南侧，南北向并排
+  const mv=(fx,fz,tx,tz)=>{ for(const c of scene.children){ if(Math.abs(c.position.x-fx)<0.05&&Math.abs(c.position.z-fz)<0.05&&(c.geometry&&(c.geometry.type==='CylinderGeometry'||c.geometry.type==='IcosahedronGeometry'))){ c.position.x+=tx-fx; c.position.z+=tz-fz; } } };
+  mv(15.6,9.9,13.8,10.55); mv(9.4,4.9,13.8,11.65); }
 const signBack=sign;
 
 // 东墙剖切：默认视角（相机在东墙外侧）隐藏东墙整组及其书本；相机位于室内一侧时显示
@@ -940,7 +943,7 @@ const loungeTaken=new Set();
 const CORRIDOR_X=-10.2;
 
 const PK=makePeopleKit(THREE,mergeGeometries);
-new GLTFLoader().loadAsync('assets/vhead.glb?v=35').then(g=>{ g.scene.traverse(o=>{ if(o.isMesh){ o.material.metalness=0; } }); PK.setHeadTemplate(g.scene); }).catch(e=>console.warn('vhead',e));   // v32：办公室人物换用接待员同款 VRoid 精细头部
+new GLTFLoader().loadAsync('assets/vhead.glb?v=36').then(g=>{ g.scene.traverse(o=>{ if(o.isMesh){ o.material.metalness=0; } }); PK.setHeadTemplate(g.scene); }).catch(e=>console.warn('vhead',e));   // v32：办公室人物换用接待员同款 VRoid 精细头部
 function fallbackPerson(def){ let h=0; for(const ch of def.id) h=(h*31+ch.charCodeAt(0))>>>0; const f=h%2===1;
   return f?{sex:'f',skin:'#f0c8a8',hair:['#3a2418','#a8401c','#e3c27a'][h%3],hairStyle:['bouffant','curls','bob'][h%3],top:def.color,short:true,shoes:'#1a1412',pearls:true,accent:def.color}
           :{sex:'m',skin:'#efc6a6',hair:['#2a1d14','#5a3d27','#141010'][h%3],top:['#2f3237','#1f2a44','#6b6f74'][h%3],tie:def.color,pocket:'#f4f1ea',shoes:'#141010',accent:def.color}; }
@@ -993,7 +996,7 @@ function setStatus(bot,st,task){
   refreshList(bot); if(selected===bot) showCard(bot);
 }
 function homeIdle(b){ return b.resident==='lounge'?'在休息区（常驻）':b.resident==='library'?'在图书角（常驻）':b.resident==='life'?(b.lifeAt==='dir'?'在总监室协助':'在休息区（常驻）'):'在总监室待命'; }
-function seatAisle(bot){ return bot.wing ? new THREE.Vector3(-9.9,0,-12.35) : new THREE.Vector3(bot.seat.x,0,bot.seat.z-1.4); }   // 翼背椅座位：过道点在总监室东门（拱门 z≈-12.35）外的大厅
+function seatAisle(bot){ return bot.creativeSeat ? new THREE.Vector3(-4.5,0,6.6) : bot.wing ? new THREE.Vector3(-9.9,0,-12.35) : new THREE.Vector3(bot.seat.x,0,bot.seat.z-1.4); }   // 翼背椅座位：过道点在总监室东门（拱门 z≈-12.35）外的大厅
 // ---------- 空间规则：状态 → 去处 ----------
 // 会议室座位（站在椅子后方，面向长桌）与专注舱
 const MEET_SEATS=[[14.75,-9.9],[14.75,-5.7],[16.25,-9.9],[16.25,-5.7],[13.2,-9.9],[13.2,-5.7],[17.8,-9.9],[17.8,-5.7]];
@@ -1011,7 +1014,7 @@ function wantKind(bot){
 }
 function routeIn(bot,kind){            // 从工位过道出发到目的地的路径（含过道点 a）
   const a=seatAisle(bot);
-  if(kind==='desk') return bot.wing ? [a,V(-11.75,-12.35),V(-12.15,-11.3),V(bot.seat.x,bot.seat.z)] : [a,V(bot.seat.x,bot.seat.z)];   // 经东墙拱门进出总监室
+  if(kind==='desk') return bot.creativeSeat ? [a,V(-4.5,7.0),V(-4.5,8.0),V(bot.seat.x,8.0),V(bot.seat.x,bot.seat.z)] : bot.wing ? [a,V(-11.75,-12.35),V(-12.15,-11.3),V(bot.seat.x,bot.seat.z)] : [a,V(bot.seat.x,bot.seat.z)];   // 经东墙拱门进出总监室
   if(kind==='lounge'){ const [sx,sz,,tag]=loungeSpots[bot.spot]; return [a,V(CORRIDOR_X,a.z),V(CORRIDOR_X,(tag==='lib'||tag==='lib0')?4.2:-2.0),...((tag==='lib'||tag==='lib0')?[]:[V(-12,-2.0)]),V(sx,sz)]; }
   if(kind==='meeting'){ const [sx,sz]=MEET_SEATS[bot.mseat]; const far=sz<-8;
     return [a,V(EAST_X,a.z),V(EAST_X,-4.8),V(11.9,-4.8),...(far?[V(19.2,-4.8),V(19.2,-9.9),V(sx,-9.9)]:[V(sx,-4.8),V(sx,sz)])]; }   // 会议室门在西侧（z -4.8）
@@ -1385,6 +1388,10 @@ function animate(){
   const deskBots=DATA.bots.filter(b=>b!==offDef&&!RES[b.id]).slice(0,deskSlots.length);
   deskBots.forEach((def,i)=>{ const s=deskSlots[i]; const dk=desk(s.x,s.z); makeBot(def,{x:s.x,z:s.z-1.15},dk); });
   for(let i=deskBots.length;i<deskSlots.length;i++) desk(deskSlots[i].x,deskSlots[i].z);   // 空闲备用工位
+  // v36：平面设计师、城市交通规划师的工位整体搬进创意区东侧（桌在南、椅与人在北，面向南）
+  { const spots={design:[-4.35,10.35],urban:[-2.35,10.35]};
+    for(const b of bots){ const s=spots[b.def.id]; if(!s||!b.desk||!b.desk.group) continue;
+      b.desk.group.position.set(s[0],0,s[1]); b.seat={x:s[0],z:s[1]-1.15}; b.pos.set(s[0],0,s[1]-1.15); b.g.position.copy(b.pos); b.creativeSeat=true; } }
   buildList();
   const init=['working','working','thinking','browsing','working','thinking','working','browsing','help','working','done','thinking'];
   bots.forEach((b,i)=>setStatus(b, (b.def.dispatcher||b.office)?'working':(i%6===5?'idle':init[i%init.length]), pick(b.def.tasks)));

@@ -117,14 +117,14 @@ export function buildCreative(X){
     const gl=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.82,L-0.06),K.glass); gl.position.set(0,0.06+0.05+0.41,0); gl.renderOrder=2; g.add(gl);
     bx(g,0.05,0.05,L,WAL,0,0.06+0.05+0.845,0,false); bx(g,0.05,0.06,L,K.steel,0,0.06+0.03,0,false);
     const n=Math.max(1,Math.round(L/1.6)); for(let i=0;i<=n;i++) bx(g,0.05,0.93,0.05,K.steel,0,0.06+0.465,-L/2+L*i/n,false); return g; };
-  lowScreen(XE,ZN,XE,2.9); lowScreen(XE,3.7,XE,ZS); lowScreen(1.9,ZS,XE,ZS);
+  lowScreen(XE,ZN,XE,2.9); lowScreen(XE,3.7,XE,ZS);   // v36：去掉南侧矮玻璃隔断（围挡）
   // ---------- 布置 ----------
   const SA=sofa(-1.05,1.35,Math.PI/2,2.3,K.orange); pillow(SA,-0.8,Y0+0.62,0.05,K.teal,0.1); pillow(SA,0.78,Y0+0.62,0.05,std('#e0b84a'),-0.1);
   coffeeTable(0.35,1.35,0);
   armchair(1.65,1.35,-Math.PI/2); armchair(0.35,2.78,Math.PI);
   sideTable(-1.2,2.83);
   draftingTable(-1.11,3.75,Math.PI/2); stool(-0.25,3.75,K.orange);
-  workTable(4.3,1.7,0); stool(3.8,2.62,K.orange); stool(4.8,2.62,K.teal);
+  workTable(1.25,3.5,0); stool(0.75,2.6,K.orange); stool(1.75,2.6,K.teal);   // v36：工作台与圆凳移到西南，给两位设计师/规划师的工位腾出东侧
   shelf(5.6,0.02,0);
   plant(5.95-7.3,3.85+7.6,0.8);
   roomLabel('创意区',2.4-7.3,0.2,4.62+7.6);
