@@ -3,10 +3,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { buildReceptionist } from './assets/dress.js?v=34';
+import { buildReceptionist } from './assets/dress.js?v=35';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makePeopleKit, PEOPLE } from './assets/people.js?v=34';
-import { buildCreative } from './assets/creative.js?v=34';
+import { makePeopleKit, PEOPLE } from './assets/people.js?v=35';
+import { buildCreative } from './assets/creative.js?v=35';
 
 // ---------- 数据（优先读取 bots.json，失败时使用内置名单） ----------
 const FALLBACK = {
@@ -284,7 +284,7 @@ glassWall(0.1,7.3,11,-9.35); glassWall(0.1,0.5,11,-4.25); glassWall(9,0.1,15.5,-
 // （休息区已顶格总监室南墙，不再需要矮墙）
 
 roomLabel('总监室 · V办',-15.5,0.2,-4.35); roomLabel('会议室',15.5,1.2,-8.5); roomLabel('开放工位区',0,0.2,-0.6);
-roomLabel('休息区',-15.5,0.2,-1.7); roomLabel('前台 · 茶水间',15.6,0.2,7.0);
+roomLabel('休息区',-15.5,0.2,-1.7); roomLabel('前台 · 茶水间',15.5,0.2,11.3);   // v35：洽谈角移到岛台南侧，标签移到其南侧空地，保持可读
 roomLabel('图书角',-13.2,0.2,12.5); roomLabel('专注舱',5.3,2.4,8.0);
 
 // ---------- 家具 ----------
@@ -516,7 +516,7 @@ const dirDesk = desk(DESK_X,ZC,{w:2.9,dir:true}); dirDesk.group.rotation.y=Math.
 function obamaSofa(x,z,rotY){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rotY; scene.add(g);
   const L=2.6, D=0.95, CAM='#b9955d', CAM2='#c7a56d', PIL='#a18968';
   for(const sx of [-1,1]) box(0.08,0.12,0.08,'#3b2416',sx*(L/2-0.1),0.06,D/2-0.1,g), box(0.08,0.12,0.08,'#3b2416',sx*(L/2-0.1),0.06,-D/2+0.1,g);
-  box(L,0.3,D,CAM,0,0.27,0,g); for(const i of [-1,0,1]) box(L/3-0.2,0.16,D-0.25,CAM2,i*(L-0.56)/3,0.5,0.1,g);
+  box(L,0.3,D,CAM,0,0.22,0,g); for(const i of [-1,0,1]) box(L/3-0.2,0.16,D-0.25,CAM2,i*(L-0.56)/3,0.42,0.1,g);   // v35：坐垫顶面 0.58→0.50（≈膝高）
   box(L-0.06,0.62,0.26,CAM,0,0.74,-D/2+0.13,g); for(const i of [-1,0,1]){ const b=box(L/3-0.22,0.42,0.18,CAM2,i*(L-0.56)/3,0.78,-D/2+0.36,g); b.rotation.x=-0.18; }
   for(const sx of [-1,1]) box(0.28,0.52,D,CAM,sx*(L/2-0.14),0.58,0,g);
   for(const sx of [-1,1]){ const p=box(0.4,0.36,0.12,PIL,sx*(L/2-0.55),0.85,-D/2+0.5,g); p.rotation.set(-0.3,sx*0.35,sx*0.1); }
@@ -556,8 +556,8 @@ const _lg0=scene.children.length;
 // 休息区：焦糖皮沙发、黑色大理石茶几、圆形宝蓝地毯（铁锈红圈）、奶油色布克雷单椅、白色玻璃吊灯组
 const rugOuter=new THREE.Mesh(new THREE.CylinderGeometry(3.5,3.5,0.03,40),M(C.rust)); rugOuter.position.set(-15.5,0.08,8.4); rugOuter.receiveShadow=true; scene.add(rugOuter);
 const rugIn=new THREE.Mesh(new THREE.CylinderGeometry(3.15,3.15,0.035,40),M(C.blue)); rugIn.position.set(-15.5,0.09,8.4); rugIn.receiveShadow=true; scene.add(rugIn);
-box(4.0,0.30,1.0,C.caramel,-15.5,0.21,10.67); box(4.0,0.6,0.2,C.caramel,-15.5,0.66,11.07); box(0.26,0.6,1.0,C.caramel,-17.37,0.36,10.67); box(0.26,0.6,1.0,C.caramel,-13.63,0.36,10.67);   // v34：按真人比例缩小（原 4.8m 宽、座深 1.25、靠背高 1.15）
-for(const x of [-16.64,-15.5,-14.36]) box(1.1,0.12,0.8,C.caramelHi,x,0.42,10.62);
+box(4.0,0.40,0.62,C.caramel,-15.5,0.20,10.65); box(4.0,0.6,0.2,C.caramel,-15.5,0.66,10.86); box(0.26,0.6,0.62,C.caramel,-17.37,0.36,10.65); box(0.26,0.6,0.62,C.caramel,-13.63,0.36,10.65);   // v35：靠背与扶手（此前误入注释，已恢复）；座面顶 0.40，坐垫顶 ≈0.49≈膝高；座深按大腿长缩短
+for(const x of [-16.64,-15.5,-14.36]) box(1.1,0.09,0.50,C.caramelHi,x,0.445,10.59);   // v35：坐垫深 0.50 ≈ 大腿长，前缘 z≈10.34
 boxM(2.4,0.38,1.2,MAT.nero,-15.5,0.28,8.2);            // 黑色大理石茶几
 boxM(0.6,0.5,0.6,MAT.nero,-18.3,0.25,11.2);            // 大理石边几
 loungeChair(-18.6,8.2,Math.PI/2); loungeChair(-12.4,8.2,-Math.PI/2);
@@ -593,7 +593,8 @@ plant(-18.7,12.55,0.95);   // v34：图书角落单盆栽移到书架南端/西�
 { const pb=M(C.paleBlue); boxM(0.06,2.36,5.2,pb,-9.57,1.18,9.8); for(const z of [7.2,12.4]) boxM(0.5,2.36,0.06,pb,-9.35,1.18,z); box(0.5,0.05,5.2,'#93b2c6',-9.35,0.12,9.8); box(0.5,0.05,5.2,'#93b2c6',-9.35,2.34,9.8); }
 for(let i=0;i<4;i++) addBooks({run:'z', from:7.4, to:12.2, y:0.15+i*0.55, front:-9.1, back:-9.55, maxH:0.4});
 for(let i=1;i<4;i++) box(0.5,0.04,5.2,'#93b2c6',-9.35,i*0.55+0.12,9.8);
-{ const _st0=scene.children.length;   // v32：蓝色圆桌 + 四把奶油色圆凳整体西移 0.8
+const _st0=scene.children.length;   // v32：蓝色圆桌 + 四把奶油色圆凳整体西移 0.8
+{
 roundTable(-5.8,9.8,0.85,M(C.blue,{roughness:0.5}));
 for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]) loungeChair(-5.8+Math.sin(a)*1.45,9.8+Math.cos(a)*1.45,a+Math.PI,C.boucle);
 shiftNew(_st0,-0.8,0); }
@@ -615,6 +616,31 @@ cyl(0.1,0.08,0.2,'#e9e3d6',0.85,0.6,11.6,scene,10);
 { const brass=M('#b58a3c',{metalness:0.6,roughness:0.35}); const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.7,6),brass); pole.position.set(2.8,0.85,12.2); scene.add(pole);
   const shade=new THREE.Mesh(new THREE.ConeGeometry(0.28,0.3,14,1,true),glowMat('#ffcf8a',0.5,2.4)); shade.position.set(2.8,1.75,12.2); scene.add(shade); cyl(0.2,0.2,0.04,'#b58a3c',2.8,0.02,12.2,scene,12); }
 shiftNew(_rdx0,-3.3,0); shiftBooks(_rdxb,-3.3,0);   // v32：为西侧新增的第 3 个专注舱让位，阅读角整体西移 3.3
+// ===== v35：专注舱西侧改为创意区 =====
+{ const rm=[];
+  // 白色圆凳 + 蓝色圆桌（_st0 组）
+  for(const c of scene.children.slice(_st0,_rdx0)) if(c.position.x>-9.6) rm.push(c);   // 保留高柜西侧长凳
+  // 阅读角：奶油地毯、矮书柜（含书）、落地灯 —— 保留两把橙色扶手椅、黑色茶几（含杯）
+  const rd=scene.children.slice(_rdx0);
+  const keep=(c)=>{ const q=c.position; const x=q.x, z=q.z; // 阅读角局部：椅 (-3.6,10.9)/(-1.3,10.9)，黑几 (-2.45,11.6)
+    return c.type==='Group' && Math.abs(z-10.9)<0.3 && (Math.abs(x+3.6)<0.3||Math.abs(x+1.3)<0.3) || (Math.abs(x+2.45)<0.35 && Math.abs(z-11.6)<0.35 && !(c.geometry&&c.geometry.type==='BoxGeometry'&&c.scale.x!==1)); };
+  const kept=[];
+  for(const c of rd){ if(keep(c)) kept.push(c); else rm.push(c); }
+  for(const c of rm) scene.remove(c);
+  // 橙色扶手椅 + 黑色茶几 → 高柜浅蓝色图书柜（x≈-9.35）西侧，南北向布置，两椅隔几相对
+  const chairs=kept.filter(c=>c.type==='Group').sort((a,b)=>a.position.x-b.position.x);
+  const tbl=kept.filter(c=>c.type!=='Group');
+  const NX=-12.0;
+  if(chairs[0]){ chairs[0].position.set(NX,0,8.45); chairs[0].rotation.y=0; }          // 北侧椅，面朝南
+  if(chairs[1]){ chairs[1].position.set(NX,0,11.15); chairs[1].rotation.y=Math.PI; }   // 南侧椅，面朝北
+  for(const c of tbl){ c.position.x += NX-(-2.45); c.position.z += 9.8-11.6; }
+  // 矮书柜的书（实例化）：删除位于阅读角矮柜处的书
+  for(let i=bookList.length-1;i>=0;i--){ const b=bookList[i]; if(b[0]>-5.0&&b[0]<0.1&&b[2]>7.9&&b[2]<8.8) bookList.splice(i,1); }
+  // 高柜浅蓝色图书柜：整体绕自身中心转 180°，书脊朝西
+  const CX=-9.35;
+  for(const c of scene.children){ const q=c.position; if(q.x>-9.75&&q.x<-8.95&&q.z>7.0&&q.z<12.6&&c.type!=='Group'){ q.x=2*CX-q.x; q.z=2*9.8-q.z; c.rotation.y+=Math.PI; } }
+  for(const b of bookList){ if(b[0]>-9.7&&b[0]<-9.0&&b[2]>7.0&&b[2]<12.6){ b[0]=2*CX-b[0]; b[2]=2*9.8-b[2]; } }
+}
 const _pd0=scene.children.length;
 // 专注舱：暖木墙 + 玻璃门
 for(const bx of [2.0,5.3,8.6]){
@@ -736,7 +762,7 @@ boxM(4.8,0.08,1.15,MAT.walnut,15.6,1.09,5.4);
   // 接待员：VRoid Project「AvatarSample_D」（CC0 / 允许再分发与修改，无需署名）——ANA 风制服 + 低位盘发 + 肉色连裤袜、坐姿；加载失败时回退到程序化小人
   let recepPromise=null;
   function receptionist(cx,suit,hair,style){ const cz=4.25;
-    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=34');
+    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=35');
     chair(scene,cx,cz,0,'#3a3a3a',0.5);   // 办公椅同步创建（随前台区整体北移 6.4）
     recepPromise.then(gltf=>{
       const SC=1.3; const m=buildReceptionist(THREE,SkeletonUtils,gltf.scene,style);   // 换装/盘发/坐姿见 assets/dress.js
@@ -790,7 +816,7 @@ const _gp0=scene.children.length;
 { const rg=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.3,0.03,36),M('#e6dccb')); rg.position.set(17.6,0.08,10.0); rg.receiveShadow=true; scene.add(rg);
   roundTable(17.6,10.0,0.8,M(C.blue,{roughness:0.5})); for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]) loungeChair(17.6+Math.sin(a)*1.4,10.0+Math.cos(a)*1.4,a+Math.PI,C.caramel);
   plant(19.4,12.4,1.1); }
-shiftNew(_gp0,-1.4,-6.5);   // 17.6,10.0 → 16.2,3.5：紧挨 前台·茶水 岛台东侧（岛台 x 12.2~13.4，等候椅在 x 19.0）
+shiftNew(_gp0,-3.8,-2.5);   // v35：17.6,10.0 → 13.8,7.5，位于 前台·茶水 岛台（x 12.2~13.4，z 1.85~5.15）南侧旁边，紧靠但不压岛台；西缘 11.5 不进走道   // 17.6,10.0 → 16.2,3.5：紧挨 前台·茶水 岛台东侧（岛台 x 12.2~13.4，等候椅在 x 19.0）
 buildCreative({THREE,scene,MAT,canvasTex,glowMat,plant,roomLabel});   // v34：创意区（专注舱与开放工位之间）
 const signBack=sign;
 
@@ -909,12 +935,12 @@ drawFX(); fetchFX(); setInterval(fetchFX,FX_REFRESH_MS);
 // ---------- Bot ----------
 let DATA, STATUS;
 const bots=[]; const hitMeshes=[];
-const loungeSpots=[[-18.1,4.3,true],[-12.9,4.3,true],[-18.7,-0.6],[-12.3,-0.6],[-15.5,-0.8],[-17.6,-2.7],[-13.4,-2.7],[-19.3,3.8],[-11.8,5.4],[-15.5,6.3],[-17.7,-2.45,false,'chair',0],[-13.3,-2.45,false,'chair',0],[-17.6,7.9,false,'lib'],[-14.0,7.9,false,'lib'],[-17.4,11.9,false,'lib'],[-14.2,11.9,false,'lib'],[-7.6,7.9,false,'lib0'],[-4.0,7.9,false,'lib0'],[-7.4,11.9,false,'lib0'],[-4.2,11.9,false,'lib0']];
+const loungeSpots=[[-18.1,4.3,true],[-12.9,4.3,true],[-18.7,-0.6],[-12.3,-0.6],[-15.5,-0.8],[-17.6,-2.7],[-13.4,-2.7],[-19.3,3.8],[-11.8,5.4],[-15.5,6.3],[-17.7,-2.45,false,'chair',0],[-13.3,-2.45,false,'chair',0],[-17.6,7.9,false,'lib'],[-14.0,7.9,false,'lib'],[-17.4,11.9,false,'lib'],[-14.2,11.9,false,'lib'],[-13.3,8.0,false,'lib0'],[-13.3,11.6,false,'lib0'],[-11.0,6.6,false,'lib0'],[-13.4,6.6,false,'lib0']];
 const loungeTaken=new Set();
 const CORRIDOR_X=-10.2;
 
 const PK=makePeopleKit(THREE,mergeGeometries);
-new GLTFLoader().loadAsync('assets/vhead.glb?v=34').then(g=>{ g.scene.traverse(o=>{ if(o.isMesh){ o.material.metalness=0; } }); PK.setHeadTemplate(g.scene); }).catch(e=>console.warn('vhead',e));   // v32：办公室人物换用接待员同款 VRoid 精细头部
+new GLTFLoader().loadAsync('assets/vhead.glb?v=35').then(g=>{ g.scene.traverse(o=>{ if(o.isMesh){ o.material.metalness=0; } }); PK.setHeadTemplate(g.scene); }).catch(e=>console.warn('vhead',e));   // v32：办公室人物换用接待员同款 VRoid 精细头部
 function fallbackPerson(def){ let h=0; for(const ch of def.id) h=(h*31+ch.charCodeAt(0))>>>0; const f=h%2===1;
   return f?{sex:'f',skin:'#f0c8a8',hair:['#3a2418','#a8401c','#e3c27a'][h%3],hairStyle:['bouffant','curls','bob'][h%3],top:def.color,short:true,shoes:'#1a1412',pearls:true,accent:def.color}
           :{sex:'m',skin:'#efc6a6',hair:['#2a1d14','#5a3d27','#141010'][h%3],top:['#2f3237','#1f2a44','#6b6f74'][h%3],tie:def.color,pocket:'#f4f1ea',shoes:'#141010',accent:def.color}; }
@@ -946,7 +972,7 @@ const DEFAULT_RULES={
   meetingRoom:{status:'meeting',trigger:'groupChat',minParticipants:2,capacity:8,when:'同一个群聊 ≥2 人，或任务交接 → 会议室',legend:'交接任务自动进会议室（群聊 ≥2 人，最多 8 人，满员留工位）',liveLegend:'交接任务自动进会议室（约30分钟内，最多 8 人，溢出留工位）',liveWhen:'交接的 ts 在 asOf 前约 30 分钟内；只使用成员 id，不显示话题'},
   focusPod:{status:'focus',trigger:'deepWork',minSeconds:30,capacity:3,overflow:'desk',when:'演示模式：连续深度工作超过 30 秒，满员留在工位',legend:'实时模式连续工作约3分钟进专注舱；开启勿扰立即进专注舱；演示模式仍为30秒',liveLegend:'实时模式连续工作约3分钟进专注舱；开启勿扰立即进专注舱；演示模式仍为30秒',liveWhen:'工作中且 continuousMin≥3 进专注舱；勿扰立即进入。舱满留工位仍显示勿扰。演示模式仍为30秒'},
   lounge:{status:['idle'],legend:LOUNGE_LEGEND},
-  creative:{legend:'创意区：专注舱与开放工位之间的橙蓝撞色讨论角（橙色沙发、绘图台、草图墙），装饰区，暂不参与状态分配',when:'装饰区：不参与自动分配'},
+  creative:{legend:'创意区：专注舱西侧的橙蓝撞色讨论角（橙色沙发、绘图台、草图墙），装饰区，暂不参与状态分配',when:'装饰区：不参与自动分配'},
   desk:{status:['working','thinking','browsing','help','done'],legend:'其他状态 → 自己的工位'} };
 function def_title(b){ return `${b.def.name}（${b.def.role}）· ${STATUS[b.status].label}`; }
 function setStatus(bot,st,task){
@@ -1252,7 +1278,7 @@ function updateBots(dt,t){
       const libS=atLounge&&String(loungeSpots[b.spot]?.[3]).startsWith('lib');
       const inMeet=b.place==='meeting', inPod=b.place==='pod';
       const lsp=atLounge?loungeSpots[b.spot]:null;
-      const targetRot = inMeet ? Math.atan2(0,-7.8-b.pos.z) : inPod ? 0 : atLounge ? (sofa? Math.PI : (lsp&&lsp[4]!=null) ? lsp[4] : libS ? Math.atan2((loungeSpots[b.spot][3]==='lib0'?-5.8:-15.8)-b.pos.x, 9.8-b.pos.z) : Math.atan2(-15.5-b.pos.x, 2.0-b.pos.z)) : (b.office ? (b.faceRot!=null?b.faceRot:Math.PI/2) : b.wing ? b.wingFace : 0);
+      const targetRot = inMeet ? Math.atan2(0,-7.8-b.pos.z) : inPod ? 0 : atLounge ? (sofa? Math.PI : (lsp&&lsp[4]!=null) ? lsp[4] : libS ? Math.atan2((loungeSpots[b.spot][3]==='lib0'?-9.35:-15.8)-b.pos.x, 9.8-b.pos.z) : Math.atan2(-15.5-b.pos.x, 2.0-b.pos.z)) : (b.office ? (b.faceRot!=null?b.faceRot:Math.PI/2) : b.wing ? b.wingFace : 0);
       b.g.rotation.y += (targetRot-b.g.rotation.y)*Math.min(1,dt*6);
       b.body.rotation.z=0;
       const stc=stanceOf(b,lsp); let y=0;
@@ -1314,7 +1340,7 @@ dirRing.rotation.x=-Math.PI/2; dirRing.scale.set(1.0,0.9,1); dirRing.position.se
 const dirDisc=new THREE.Mesh(new THREE.CircleGeometry(3.45,72),new THREE.MeshBasicMaterial({color:'#ffcf70',transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
 dirDisc.rotation.x=-Math.PI/2; dirDisc.scale.set(1.0,0.9,1); dirDisc.position.set(DIR.cx,0.145,DIR.cz); scene.add(dirDisc);
 let dirLblTxt='';
-const LOUNGE_SOFA_CFG={seat:0.5,dz:0,lean:0.1}, LIFE_LOUNGE={x:-14.36,z:4.5};
+const LOUNGE_SOFA_CFG={seat:0.49,dz:-0.045,lean:0.1}, LIFE_LOUNGE={x:-14.36,z:4.55};   // v35：臀部贴座面(≈0.445+0.065)，z 前移使膝弯落在座面前缘
 let lifeBot=null;
 const LIFE_PATH=()=>[V(-14.1,3.3),V(-12,-2.0),V(-9.9,-2.0),V(-9.9,-12.35),V(-11.75,-12.35),V(-12.15,-11.3),V(WING_S.x,WING_S.z)];
 function updateLife(){ const b=lifeBot; if(!b) return;
@@ -1346,10 +1372,10 @@ function animate(){
   const dummyDesk={screen:{emissive:{set(){}}}};
   const SOFA_END=SOFA_CX-0.68;
   const RES={
-    herald:{x:SOFA_END,z:SOFA_CZ-SOFA_DZ+0.12,rot:0,res:'sofa',cfg:{seat:0.58,dz:0,lean:0.08}},
-    marshall:{x:SOFA_END,z:SOFA_CZ+SOFA_DZ-0.12,rot:Math.PI,res:'sofa',cfg:{seat:0.58,dz:0,lean:0.08}},
-    health:{x:-16.64,z:4.5,rot:Math.PI,res:'lounge',cfg:LOUNGE_SOFA_CFG},
-    fashion:{x:-15.5,z:4.5,rot:Math.PI,res:'lounge',cfg:LOUNGE_SOFA_CFG},
+    herald:{x:SOFA_END,z:SOFA_CZ-SOFA_DZ+0.12,rot:0,res:'sofa',cfg:{seat:0.50,dz:0,lean:0.08}},
+    marshall:{x:SOFA_END,z:SOFA_CZ+SOFA_DZ-0.12,rot:Math.PI,res:'sofa',cfg:{seat:0.50,dz:0,lean:0.08}},
+    health:{x:-16.64,z:4.55,rot:Math.PI,res:'lounge',cfg:LOUNGE_SOFA_CFG},
+    fashion:{x:-15.5,z:4.55,rot:Math.PI,res:'lounge',cfg:LOUNGE_SOFA_CFG},
     life:{x:LIFE_LOUNGE.x,z:LIFE_LOUNGE.z,rot:Math.PI,res:'life',cfg:LOUNGE_SOFA_CFG},
     kb:{x:-15.8,z:8.27,rot:0,res:'library',cfg:{seat:0.51,dz:0,lean:-0.05}} };
   for(const [id,p] of Object.entries(RES)){ const def=DATA.bots.find(b=>b.id===id); if(!def) continue;

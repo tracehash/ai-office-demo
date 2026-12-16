@@ -45,7 +45,7 @@ export function buildCreative(X){
     const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.025,8,6),glowMat('#ffd89a',0.9,3.0)); bulb.position.set(0,0.3,0.02+r*0.9+0.03); g.add(bulb); return g; };
   const tableLamp=(p,x,y,z)=>{ cy(p,0.05,0.06,0.2,K.cream,x,y+0.1,z,12,false); const sh=cy(p,0.09,0.15,0.17,std('#f4ead2',{roughness:0.6,emissive:'#ffcf8a',emissiveIntensity:0.25}),x,y+0.3,z,16,false); const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.03,8,6),glowMat('#ffd89a',0.8,2.8)); bulb.position.set(x,y+0.29,z); p.add(bulb); };
   const stool=(x,z,col)=>{ const g=grp(x,z,0); cy(g,0.2,0.2,0.05,col||K.orange,0,0.64,0,18); cy(g,0.022,0.022,0.54,K.chrome,0,0.36,0,8); cy(g,0.19,0.2,0.025,K.chrome,0,0.095,0,18); cy(g,0.16,0.16,0.012,K.chrome,0,0.3,0,18,false); return g; };
-  const sofa=(x,z,ry,len,mat,awp)=>{ const g=grp(x,z,ry); const D=0.9, aw=awp||0.2, n=Math.max(1,Math.round(len/0.78));
+  const sofa=(x,z,ry,len,mat,awp)=>{ const g=grp(x,z,ry); const D=0.70, aw=awp||0.2, n=Math.max(1,Math.round(len/0.78));
     for(const sx of [-1,1]) for(const sz of [-1,1]) cy(g,0.026,0.017,0.14,WAL,sx*(len/2-0.12),Y0+0.07,sz*(D/2-0.1),8);
     bx(g,len,0.14,D,K.orangeDk,0,Y0+0.14+0.07,0);                                        // 底座
     const iw=len-2*aw, sw=iw/n;
@@ -126,7 +126,8 @@ export function buildCreative(X){
   draftingTable(-1.11,3.75,Math.PI/2); stool(-0.25,3.75,K.orange);
   workTable(4.3,1.7,0); stool(3.8,2.62,K.orange); stool(4.8,2.62,K.teal);
   shelf(5.6,0.02,0);
-  plant(5.95,3.85,0.8);
-  roomLabel('创意区',2.4,0.2,4.62);
+  plant(5.95-7.3,3.85+7.6,0.8);
+  roomLabel('创意区',2.4-7.3,0.2,4.62+7.6);
+  G.position.set(-7.3,0,7.6);   // v35：整体搬到专注舱西侧（原阅读角/图书角位置）
   return G;
 }

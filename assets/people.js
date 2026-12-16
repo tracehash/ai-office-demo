@@ -133,7 +133,11 @@ export function makePeopleKit(THREE, mergeGeometries){
       const S2=Seg(); S2.add(sph(0.15,16,10,0,Math.PI*2,Math.PI*0.35,Math.PI*0.65),bottom,{p:[0,0,0],s:[1.12,0.95,0.86]});
       const prof=[[0.001,0.0],[0.15,0.0],[0.172,-0.06],[0.184,-0.22],[0.18,-0.4],[0.166,-0.5],[0.12,-0.545],[0.001,-0.55]].map(([r,y])=>new THREE.Vector2(r,y));
       const lg=new THREE.LatheGeometry(prof,28); lg.rotateX(-Math.PI/2+0.3);
-      S2.add(lg,bottom,{p:[0,-0.0,0.0],s:[1.04,0.92,1]});
+      S2.add(lg,bottom,{p:[0,-0.0,0.0],s:[1.04,0.92,0.95]});   // v35：前伸部分缩短到膝前
+      // v35：裙摆前片自膝前垂下，盖住小腿上段，侧面呈屈膝轮廓；下段小腿与鞋露出、落在地面
+      const prof2=[[0.001,0.0],[0.15,0.0],[0.165,-0.08],[0.17,-0.2],[0.165,-0.3],[0.15,-0.34],[0.001,-0.35]].map(([r,y])=>new THREE.Vector2(r,y));
+      const lg2=new THREE.LatheGeometry(prof2,28); lg2.rotateX(0.12);
+      S2.add(lg2,bottom,{p:[0,-0.02,0.47],s:[1.04,1,0.55]});
       const sm=S2.mesh(); pelvis.add(sm); J.skirtSit=sm; sm.visible=false; }
     // ---- 躯干 ----
     const torso=new THREE.Group(); torso.position.y=0.1; pelvis.add(torso); J.torso=torso;
