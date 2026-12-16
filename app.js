@@ -3,10 +3,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { buildReceptionist } from './assets/dress.js?v=37';
+import { buildReceptionist } from './assets/dress.js?v=38';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makePeopleKit, PEOPLE } from './assets/people.js?v=37';
-import { buildCreative } from './assets/creative.js?v=37';
+import { makePeopleKit, PEOPLE } from './assets/people.js?v=38';
+import { buildCreative } from './assets/creative.js?v=38';
 
 // ---------- 数据（优先读取 bots.json，失败时使用内置名单） ----------
 const FALLBACK = {
@@ -762,7 +762,7 @@ boxM(4.8,0.08,1.15,MAT.walnut,15.6,1.09,5.4);
   // 接待员：VRoid Project「AvatarSample_D」（CC0 / 允许再分发与修改，无需署名）——ANA 风制服 + 低位盘发 + 肉色连裤袜、坐姿；加载失败时回退到程序化小人
   let recepPromise=null;
   function receptionist(cx,suit,hair,style){ const cz=4.25;
-    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=37');
+    recepPromise = recepPromise || new GLTFLoader().loadAsync('assets/receptionist.glb?v=38');
     chair(scene,cx,cz,0,'#3a3a3a',0.5);   // 办公椅同步创建（随前台区整体北移 6.4）
     recepPromise.then(gltf=>{
       const SC=1.3; const m=buildReceptionist(THREE,SkeletonUtils,gltf.scene,style);   // 换装/盘发/坐姿见 assets/dress.js
@@ -821,7 +821,8 @@ buildCreative({THREE,scene,MAT,canvasTex,glowMat,plant,roomLabel});   // v34：�
 { // v36：前台·茶水间最南侧绿植 (15.6,9.9) 与开放工位区落单绿植 (9.4,4.9) → 橙色圆凳组（中心 13.8,7.5，地毯半径 2.3）南侧，南北向并排
   const mv=(fx,fz,tx,tz)=>{ for(const c of scene.children){ if(Math.abs(c.position.x-fx)<0.05&&Math.abs(c.position.z-fz)<0.05&&(c.geometry&&(c.geometry.type==='CylinderGeometry'||c.geometry.type==='IcosahedronGeometry'))){ c.position.x+=tx-fx; c.position.z+=tz-fz; } } };
   mv(15.6,9.9,13.8,10.55); mv(9.4,4.9,13.8,11.65);
-  mv(13.8,10.55,14.95,11.65); }   // v37：较大那盆（靠北）移到较小那盆东侧，东西向并排紧挨
+  mv(13.8,10.55,14.95,11.65);
+  mv(13.8,11.65,13.3,11.65); mv(14.95,11.65,14.45,11.65); }   // v38：两盆同时西移 0.5   // v37：较大那盆（靠北）移到较小那盆东侧，东西向并排紧挨
 const signBack=sign;
 
 // 东墙剖切：默认视角（相机在东墙外侧）隐藏东墙整组及其书本；相机位于室内一侧时显示
@@ -944,7 +945,7 @@ const loungeTaken=new Set();
 const CORRIDOR_X=-10.2;
 
 const PK=makePeopleKit(THREE,mergeGeometries);
-new GLTFLoader().loadAsync('assets/vhead.glb?v=37').then(g=>{ g.scene.traverse(o=>{ if(o.isMesh){ o.material.metalness=0; } }); PK.setHeadTemplate(g.scene); }).catch(e=>console.warn('vhead',e));   // v32：办公室人物换用接待员同款 VRoid 精细头部
+new GLTFLoader().loadAsync('assets/vhead.glb?v=38').then(g=>{ g.scene.traverse(o=>{ if(o.isMesh){ o.material.metalness=0; } }); PK.setHeadTemplate(g.scene); }).catch(e=>console.warn('vhead',e));   // v32：办公室人物换用接待员同款 VRoid 精细头部
 function fallbackPerson(def){ let h=0; for(const ch of def.id) h=(h*31+ch.charCodeAt(0))>>>0; const f=h%2===1;
   return f?{sex:'f',skin:'#f0c8a8',hair:['#3a2418','#a8401c','#e3c27a'][h%3],hairStyle:['bouffant','curls','bob'][h%3],top:def.color,short:true,shoes:'#1a1412',pearls:true,accent:def.color}
           :{sex:'m',skin:'#efc6a6',hair:['#2a1d14','#5a3d27','#141010'][h%3],top:['#2f3237','#1f2a44','#6b6f74'][h%3],tie:def.color,pocket:'#f4f1ea',shoes:'#141010',accent:def.color}; }
