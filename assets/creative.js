@@ -124,7 +124,7 @@ export function buildCreative(X){
   armchair(1.65,1.35,-Math.PI/2); armchair(0.35,2.78,Math.PI);
   sideTable(-1.2,2.83);
   draftingTable(-1.11,3.75,Math.PI/2); stool(-0.25,3.75,K.orange);
-  workTable(1.25,3.5,0); stool(0.75,2.6,K.orange); stool(1.75,2.6,K.teal);   // v36：工作台与圆凳移到西南，给两位设计师/规划师的工位腾出东侧
+  workTable(4.3,1.7,0); stool(3.8,2.62,K.orange); stool(4.8,2.62,K.teal);   // v37：工作长桌与圆凳回到东侧（v35 位置），规划师坐西侧圆凳
   shelf(5.6,0.02,0);
   plant(5.95-7.3,3.85+7.6,0.8);
   roomLabel('创意区',2.4-7.3,0.2,4.62+7.6);
